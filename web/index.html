@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuryaNidaan console</title>
+<script src="/static/plotly.min.js"></script>
+<style>
+:root{
+  --bg:#EDEFF2; --paper:#fff; --ink:#14202B; --ink2:#44505C; --muted:#6E7985; --line:#D9DEE4; --line2:#ECEFF2;
+  --sun:#E8A100; --cell:#1E4E9A; --cell-soft:#EAF0F9;
+  --bad:#C4321C; --bad-soft:#FBECE8; --ok:#1F7A4D; --ok-soft:#E6F3EC; --warn:#A66A00; --warn-soft:#FBF1DA;
+  --font:"Avenir Next","Segoe UI Variable Text","Segoe UI","Noto Sans","Kohinoor Devanagari","Noto Sans Devanagari","Noto Sans Kannada","Kannada Sangam MN",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cell);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.bar{height:58px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 22px;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.1px}
+.brand span{font-weight:500;color:var(--muted);font-size:14px}
+.site{padding:5px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.grow{flex:1}
+.lang{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.lang button{border:0;background:var(--paper);padding:6px 11px;font-size:13px;font-weight:600;color:var(--muted)}
+.lang button.on{background:var(--ink);color:#fff}
+.bell{position:relative;border:1px solid var(--line);background:var(--paper);border-radius:7px;width:38px;height:34px;display:grid;place-items:center}
+.bell b{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;line-height:19px;text-align:center;padding:0 5px}
+.bell b[hidden]{display:none}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
+.dot{width:9px;height:9px;border-radius:50%;background:#9AA3AE}
+.dot.on{background:var(--ok)} .dot.sim{background:var(--sun)} .dot.off{background:var(--bad)}
+#clock{font-size:13px;color:var(--muted);min-width:62px;text-align:right}
+.tabs{display:flex;gap:4px;padding:0 22px;background:var(--paper);border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:12px 14px 10px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--sun)}
+
+main{max-width:1380px;margin:0 auto;padding:18px 22px 48px}
+.view{display:none} .view.on{display:block}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+h2{font-size:15px;font-weight:700;margin:0 0 10px}
+.small{font-size:13px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:7px 13px;font-weight:600;font-size:14px}
+.btn:hover{border-color:#B9C1CA}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.simtag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:5px;color:#6B4700;border:1px solid #E9C877;background:repeating-linear-gradient(135deg,#FFF4D8,#FFF4D8 6px,#FDE7B2 6px,#FDE7B2 12px)}
+.livestrip{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:8px 14px;margin-bottom:12px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.livestrip[hidden]{display:none}
+.livestrip .ls{display:flex;flex-direction:column;line-height:1.15}.livestrip .ls span{font-size:11px;color:var(--muted)}.livestrip .ls b{font-size:18px}
+.livestrip .lspark{display:flex;flex-direction:column;margin-left:auto}.livestrip svg{width:240px;height:40px}
+.modeltag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:5px;color:var(--cell);background:var(--cell-soft);border:1px solid #CBD9EF}
+.lctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lctl .chip{font-size:14px;padding:5px 12px}
+.guide p{margin:3px 0;font-size:14px;color:var(--ink2)}
+.lverdict h1{font-size:24px;line-height:1.3;font-weight:700;margin:10px 0 14px;max-width:34em}
+.lverdict .figs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);padding-top:14px;margin-top:6px}
+.wi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.wi h3{margin:0 0 2px;font-size:14px}
+.wi .p{height:200px}
+#lplot{height:400px} #trend{height:360px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#F7F8FA;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;display:inline-block}
+#liveView>.card,#liveAdvBody>.card{margin-bottom:14px}
+@media (max-width:900px){.lverdict .figs,.wi{grid-template-columns:1fr}}
+.farmbanner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:repeating-linear-gradient(135deg,#FFF4D8,#FFF4D8 10px,#FDEBC0 10px,#FDEBC0 20px);border:1px solid #E9C877;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600;color:#6B4700}
+.fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 12px;margin-top:10px}
+.fgrid label{font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.fgrid input,.fgrid select{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;font-weight:600;font-size:14px}
+.fgrid label.chk{flex-direction:row;align-items:center;gap:6px;margin-top:16px}.fgrid label.chk input{width:auto}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpis .k{font-size:12px;color:var(--muted);font-weight:600}.kpis .v{font-size:22px;font-weight:700}
+.scns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0}
+.scn{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.scn.sel{border-color:var(--cell);box-shadow:0 0 0 2px var(--cell-soft)}
+.scn h3{margin:0 0 6px;font-size:14px}.scn dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13.5px}.scn dt{color:var(--muted)}.scn dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#fMap{height:520px}#fCmp{height:230px}
+.qwrap{display:grid;grid-template-columns:7fr 5fr;gap:14px}
+.qtbl tr.sel td{background:var(--cell-soft)}.qtbl select{border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:13px}
+.qtbl thead th{position:sticky;top:0;background:#fff}.acard h3{margin:10px 0 2px;font-size:13px;color:var(--muted)}.acard p{margin:0;font-size:14px}.acard ul{margin:2px 0 0;padding-left:18px;font-size:13.5px}
+.cat{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px;border:1px solid var(--line)}
+.cat.critical{background:var(--bad-soft);color:var(--bad);border-color:#F0C6BD}.cat.high{background:var(--warn-soft);color:var(--warn);border-color:#ECD49A}.cat.medium{background:#EAF0F9;color:#1E4E9A;border-color:#CBD9EF}.cat.low{background:#F2F4F7;color:#6E7985}
+@media (max-width:900px){.fgrid{grid-template-columns:1fr 1fr}.scns,.qwrap{grid-template-columns:1fr}}
+.lvl{font-size:11px;font-weight:800;padding:2px 8px;border-radius:5px;border:1px solid #14202B;color:#14202B;white-space:nowrap}
+.lvl.SUSPECTED{border-color:#A66A00;color:#A66A00}.lvl.CONFIRMED{border-color:#1F7A4D;color:#1F7A4D}.lvl.POSSIBLE{border-color:#6E7985;color:#6E7985}
+.stg{font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;background:#EEF1F6;color:#44505C;white-space:nowrap}.stg.resolved{background:var(--ok-soft);color:var(--ok)}.stg.reopened{background:var(--bad-soft);color:var(--bad)}
+.draft{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#FAFBFD;margin-top:8px}.draft pre{white-space:pre-wrap;font:13px/1.45 var(--font);margin:6px 0}
+.cform{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:8px}.cform label{font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:2px}.cform input,.cform select,.cform textarea{border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;font-size:14px}
+.safe{background:var(--warn-soft);border:1px solid #ECD49A;border-radius:8px;padding:6px 10px;font-size:13px;margin-top:6px}
+.realtag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:5px;color:var(--ok);background:var(--ok-soft);border:1px solid #BFE0CD}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:5px;border:1px solid var(--line);color:var(--ink2);background:#F7F8FA;white-space:nowrap}
+.chip.bad{color:var(--bad);background:var(--bad-soft);border-color:#F0C6BD}
+.chip.ok{color:var(--ok);background:var(--ok-soft);border-color:#BFE0CD}
+.chip.warn{color:var(--warn);background:var(--warn-soft);border-color:#ECD49A}
+
+/* ---------- diagnosis ---------- */
+.modebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.assume{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.assume input{width:58px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--paper);font-weight:600;color:var(--ink)}
+#viewBar{background:var(--cell-soft);border:1px solid #CBD9EF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600}
+.bench{background:#FFFDF6;border:1px dashed #E2C275;border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+.presets button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.bench .hint{margin:8px 0 0;font-size:13px;color:var(--muted)}
+details.fine{margin-top:8px}
+details.fine summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.ctrls{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 18px;margin-top:10px}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink2)}
+.ctl output{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--sun)}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink2)}
+
+.verdict{display:grid;grid-template-columns:5fr 6fr;gap:8px 28px;margin-bottom:14px}
+.verdict h1{font-size:27px;line-height:1.25;font-weight:700;margin:10px 0 14px;letter-spacing:-.2px;max-width:24em}
+.vdl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 16px}
+.vdl dt{font-size:13px;font-weight:700;color:var(--muted);padding-top:2px}
+.vdl dd{margin:0;font-size:15px}
+.vdl dd b{font-weight:700}
+.vdl .basis{display:block;font-size:12.5px;color:var(--muted)}
+#schem svg{width:100%;height:auto;display:block}
+#schem .hit{fill:transparent;cursor:pointer}
+#schem .hit:hover{fill:rgba(232,161,0,.12)}
+#schem .co line{stroke:var(--bad);stroke-width:1.3}
+#schem .co rect{fill:var(--bad);stroke:none}
+#schem .co text{fill:#fff;font-size:12.5px;font-weight:700}
+#schem .co circle{fill:var(--bad)}
+#schem .co.amber line{stroke:var(--warn)} #schem .co.amber rect,#schem .co.amber circle{fill:var(--warn)}
+#schem .pulse{opacity:.35;transform-box:fill-box;transform-origin:center;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.45}to{transform:scale(3.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){#schem .pulse{animation:none}}
+.figs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin-top:6px;padding-top:14px}
+.fig{padding:0 18px;border-left:1px solid var(--line2)}
+.fig:first-child{padding-left:0;border-left:0}
+.fig .k{font-size:13px;color:var(--muted);font-weight:600}
+.fig .v{font-size:25px;font-weight:700;line-height:1.25}
+.fig .v small{font-size:14px;font-weight:600;color:var(--ink2)}
+.fig .s{font-size:13px;color:var(--muted)}
+.meter{height:5px;background:var(--line2);border-radius:3px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bad)}
+
+.two{display:grid;grid-template-columns:8fr 4fr;gap:14px;margin-bottom:14px}
+.side{display:flex;flex-direction:column;gap:14px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:2px 0 4px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid var(--cell);vertical-align:middle;margin-right:6px}
+.legend i.e{border-top:2px dashed #8A949E} .legend i.l{border-top:9px solid rgba(196,50,28,.16)}
+#plot{height:420px}
+.ev{margin:0;padding:0;list-style:none}
+.ev li{padding:8px 0 8px 18px;border-top:1px solid var(--line2);position:relative;font-size:14px;color:var(--ink2)}
+.ev li:first-child{border-top:0;padding-top:2px}
+.ev li:before{content:"";position:absolute;left:2px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--cell)}
+.ev li:first-child:before{top:10px}
+.rule{font-size:13px;color:var(--muted);margin:10px 0 0}
+.pay input{width:92px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-weight:700}
+.pay p{margin:8px 0 0;font-weight:700}
+.strip{display:flex;gap:5px;flex-wrap:wrap}
+.strip button{width:18px;height:18px;border-radius:4px;border:0;padding:0;background:#C9CFD6}
+.strip button.ok{background:var(--ok)} .strip button.bad{background:var(--bad)} .strip button.warn{background:var(--sun)}
+.strip button.sel{outline:2px solid var(--ink);outline-offset:2px}
+details.eng{margin-top:14px}
+details.eng>summary{cursor:pointer;font-weight:700;font-size:15px}
+.eng-grid{display:grid;grid-template-columns:7fr 5fr;gap:22px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12.5px;color:var(--muted);text-align:left;font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+tr.click{cursor:pointer} tr.click:hover td{background:#F6F8FA}
+.neg{color:var(--bad)}
+.prob{display:grid;grid-template-columns:150px 1fr 52px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.prob .t{height:7px;background:var(--line2);border-radius:4px;overflow:hidden}
+.prob .t i{display:block;height:100%;background:#9AA3AE}
+.prob.top{font-weight:700} .prob.top .t i{background:var(--cell)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:13px;margin:12px 0}
+.meta dt{color:var(--muted)} .meta dd{margin:0}
+
+/* ---------- fleet ---------- */
+.fleetfigs{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 14px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px}
+.filters button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.fleet2{display:grid;grid-template-columns:9fr 14fr;gap:14px}
+.nw{white-space:nowrap}
+#map{height:430px}
+.scroll{max-height:470px;overflow:auto}
+
+/* ---------- model ---------- */
+.model2{display:grid;grid-template-columns:5fr 7fr;gap:14px;margin-bottom:14px}
+.cm td{text-align:center;font-size:13px;border:2px solid #fff}
+.cm th{text-align:center;font-size:12px}
+
+/* ---------- alerts drawer ---------- */
+#shade{position:fixed;inset:0;background:rgba(20,32,43,.28);z-index:30;display:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:92vw;background:var(--paper);z-index:31;box-shadow:-8px 0 30px rgba(20,32,43,.18);transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column}
+body.drawer #shade{display:block} body.drawer #drawer{transform:none}
+#drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+#alertList{overflow:auto;padding:6px 18px 18px}
+.al{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:none;padding:12px 0}
+.al:hover{background:#F6F8FA}
+.al .t{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.al .w{font-size:13.5px;color:var(--ink2)} .al .m{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.toast.show{opacity:1}
+.foot{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center}
+
+@media (max-width:980px){
+  .verdict,.two,.fleet2,.model2,.eng-grid{grid-template-columns:1fr}
+  .figs,.fleetfigs{grid-template-columns:repeat(2,1fr);row-gap:14px}
+  .fig:nth-child(3){padding-left:0;border-left:0}
+  .ctrls{grid-template-columns:repeat(2,1fr)}
+  .pill,#clock,.brand span{display:none}
+}
+@media print{
+  .bar,.tabs,.modebar,.bench,#viewBar,.noprint,.foot,#drawer,#shade,.toast{display:none!important}
+  html,body{background:#fff} main{padding:0;max-width:none}
+  .card{border:0;padding:8px 0} .two{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#E8A100" stroke-width="2.4"/><path d="M5 19 C 10 19, 12 18, 14.5 15 S 18 8, 23 8" fill="none" stroke="#14202B" stroke-width="2.2"/></svg>
+    SuryaNidaan <span data-t="brand.sub"></span>
+  </div>
+  <span class="site" id="siteChip">SN-SIM-01</span>
+  <div class="grow"></div>
+  <a href="/" data-t="nav.owner" style="font-size:13px;font-weight:600;color:#1E4E9A;text-decoration:none"></a>
+  <div class="lang" id="lang" role="group" aria-label="Language"></div>
+  <button class="bell" id="bell" aria-label="Open alerts">
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.2a4.6 4.6 0 0 0-4.6 4.6c0 3.6-1.6 4.9-1.6 4.9h12.4s-1.6-1.3-1.6-4.9A4.6 4.6 0 0 0 9 2.2zM7.4 14a1.7 1.7 0 0 0 3.2 0" fill="none" stroke="#14202B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b id="bellN" hidden>0</b>
+  </button>
+  <span class="pill"><i class="dot" id="nodeDot"></i><span id="nodeTxt"></span></span>
+  <span id="clock" class="num"></span>
+</header>
+<nav class="tabs" id="tabs">
+  <button class="on" data-v="diag" data-t="tab.diag"></button>
+  <button data-v="fleet" data-t="tab.fleet"></button>
+  <button data-v="model" data-t="tab.model"></button>
+  <button data-v="log" data-t="tab.log"></button>
+  <button data-v="farm" data-t="tab.farm"></button>
+  <button data-v="fix" data-t="tab.fix"></button>
+</nav>
+
+<main>
+<!-- ===================== DIAGNOSIS ===================== -->
+<section class="view on" id="v-diag">
+  <div class="modebar noprint">
+    <div class="seg"><button id="mLive" data-t="mode.live"></button><button id="mBench" data-t="mode.bench"></button></div>
+    <span id="srcTag"></span>
+    <span class="small" id="modeNote"></span>
+    <div class="grow"></div>
+    <label class="assume"><span data-t="kwp"></span><input id="kwp" type="number" value="3" step="0.5" min="0.5">kWp</label>
+    <label class="assume"><span data-t="tariff"></span><input id="tariff" type="number" value="6" step="0.5" min="1">₹/kWh</label>
+  </div>
+  <div class="livestrip noprint" id="liveStrip" hidden>
+    <b data-t="live.title"></b><span id="lsTag"></span>
+    <div class="ls"><span data-t="live.v"></span><b class="num" id="lsV">-</b></div>
+    <div class="ls"><span data-t="live.i"></span><b class="num" id="lsI">-</b></div>
+    <div class="ls"><span data-t="live.p"></span><b class="num" id="lsP">-</b></div>
+    <div class="lspark"><svg id="lsSvg" viewBox="0 0 240 40" preserveAspectRatio="none"></svg><span class="small" data-t="live.spark"></span></div>
+  </div>
+  <div id="viewBar" class="row" hidden><span id="viewTxt"></span><span id="viewTag"></span><div class="grow"></div><button class="btn" id="viewBack"></button></div>
+
+  <div class="bench" id="benchCard">
+    <div class="row">
+      <b data-t="bench.title"></b>
+      <div class="presets" id="presets">
+        <button data-p="healthy" data-t="p.healthy"></button><button data-p="soiling" data-t="p.soiling"></button>
+        <button data-p="shade" data-t="p.shade"></button><button data-p="rs" data-t="p.rs"></button>
+        <button data-p="bypass" data-t="p.bypass"></button>
+      </div>
+      <div class="grow"></div>
+      <button class="btn" id="rescan" data-t="btn.rescan"></button>
+      <button class="btn dark" id="send" data-t="btn.send"></button>
+    </div>
+    <p class="hint"><span data-t="bench.hint"></span> <span id="sendRes"></span></p>
+    <details class="fine"><summary data-t="fine"></summary>
+      <div class="ctrls">
+        <div class="ctl"><label><span data-t="c.light"></span><output id="o-light"></output></label><input id="light" type="range" min="15" max="110" value="90"></div>
+        <div class="ctl"><label><span data-t="c.temp"></span><output id="o-temp"></output></label><input id="temp" type="range" min="25" max="70" value="38"></div>
+        <div class="ctl"><label><span data-t="c.shade"></span><output id="o-shade"></output></label><input id="shade" type="range" min="0" max="95" value="0"></div>
+        <div class="ctl"><label><span data-t="c.soil"></span><output id="o-soil"></output></label><input id="soil" type="range" min="0" max="60" value="0"></div>
+        <div class="ctl"><label><span data-t="c.rx"></span><output id="o-rx"></output></label><input id="rx" type="range" min="0" max="25" step="0.5" value="0"></div>
+        <label class="chk"><input id="short" type="checkbox"><span data-t="c.short"></span></label>
+        <label class="chk"><input id="noise" type="checkbox" checked><span data-t="c.noise"></span></label>
+        <label class="chk"><input id="mid" type="checkbox" checked><span data-t="c.mid"></span></label>
+      </div>
+    </details>
+  </div>
+
+  <div id="liveView" hidden>
+    <div class="card lverdict" id="simpleLive">
+      <div class="row"><b data-t="live.simple.title"></b><span class="realtag" data-t="tag.real"></span><span class="chip" id="slChip"></span></div>
+      <h1 id="slStatus" style="font-size:30px;margin:8px 0 2px"></h1>
+      <p class="small" id="slDropTxt" style="margin:0 0 8px"></p>
+      <div class="figs" style="grid-template-columns:repeat(3,1fr)">
+        <div class="fig"><div class="k" data-t="perf.i"></div><div class="v num" id="slCur">-</div><div class="s" data-t="simple.cur.sub"></div></div>
+        <div class="fig"><div class="k" data-t="simple.drop.k"></div><div class="v num" id="slDrop">-</div><div class="meter"><i id="slBar"></i></div><div class="s" id="slDropS"></div></div>
+        <div class="fig"><div class="k"><span data-t="live.money"></span> <span class="chip" style="font-size:10px;padding:1px 6px" data-t="badge.PROVISIONAL"></span></div><div class="v num" id="slMoney">-</div><div class="s" id="slMoneyS"></div></div>
+      </div>
+      <p style="margin:12px 0 0;font-size:14px"><b data-t="simple.guide.title"></b>: <span data-t="simple.guide"></span></p>
+    </div>
+    <details class="card eng" id="liveAdv"><summary data-t="live.adv"></summary>
+    <div id="liveAdvBody" style="margin-top:12px">
+    <div class="card lctl">
+      <span class="chip" id="lvState"></span><span class="small" id="lvStateD"></span>
+      <div class="grow"></div>
+      <span class="small" id="lvBase"></span>
+      <button class="btn dark" id="setBase" data-t="live.base.btn"></button>
+    </div>
+    <div class="card guide">
+      <b data-t="live.guide.title"></b>
+      <p data-t="live.guide.1"></p><p data-t="live.guide.2"></p><p data-t="live.guide.3"></p>
+    </div>
+    <div class="card lverdict">
+      <div class="row"><b data-t="live.v.title"></b><span class="realtag" data-t="tag.real"></span><span class="chip" id="lvSev" hidden></span></div>
+      <h1 id="lvFinding"></h1>
+      <div class="figs">
+        <div class="fig"><div class="k" data-t="live.isc"></div><div class="v num" id="lvIsc"></div><div class="s num" id="lvIscD"></div></div>
+        <div class="fig"><div class="k" data-t="live.voc"></div><div class="v num" id="lvVoc"></div><div class="s num" id="lvVocD"></div></div>
+        <div class="fig"><div class="k" data-t="live.loss"></div><div class="v num" id="lvLoss"></div><div class="meter"><i id="lvLossB"></i></div><div class="s" data-t="live.loss.note"></div></div>
+        <div class="fig"><div class="k" data-t="live.money"></div><div class="v num" id="lvMoney"></div><div class="s num" id="lvMoneyY"></div><div class="s" id="lvScaled"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-t="live.chart.title"></h2><span class="realtag" data-t="tag.real"></span><span class="modeltag" data-t="tag.model"></span><div class="grow"></div>
+        <div class="seg noprint"><button id="lkIV" class="on" data-t="chart.iv"></button><button id="lkPV" data-t="chart.pv"></button></div></div>
+      <p class="small" style="margin:4px 0" data-t="live.chart.legend"></p>
+      <p class="small" id="lplotMsg" hidden></p>
+      <div id="lplot"></div>
+      <p class="small" style="margin:4px 0;font-weight:700" id="lcLost"></p>
+      <p class="small" style="margin:0" data-t="live.chart.model"></p>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-t="live.wi.title"></h2><span class="modeltag" data-t="tag.model"></span></div>
+      <p class="small" id="wiNone" style="margin:6px 0 0" data-t="live.wi.none"></p>
+      <div id="wiGrid" hidden>
+        <p class="small" id="wiNote" style="margin:4px 0 8px"></p>
+        <div class="wi">
+          <div><h3 data-t="live.wi.dust"></h3><div class="p" id="wi_dust"></div></div>
+          <div><h3 data-t="live.wi.shade"></h3><div class="p" id="wi_shade"></div><p class="small" id="wiUnreach" hidden data-t="live.wi.unreach"></p></div>
+          <div><h3 data-t="live.wi.joint"></h3><div class="p" id="wi_joint"></div></div>
+        </div>
+      </div>
+    </div>
+    </div></details>
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-t="live.trend.title"></h2><span class="realtag" data-t="tag.real"></span></div>
+      <div id="trend"></div>
+    </div>
+    <details class="card eng"><summary data-t="live.eng.title"></summary>
+      <dl class="meta" style="margin-top:10px">
+        <dt data-t="live.eng.raw"></dt><dd><span class="mono" id="lvRaw">-</span></dd>
+        <dt data-t="live.eng.rate"></dt><dd class="num" id="lvRate">-</dd>
+        <dt data-t="live.eng.avg"></dt><dd class="num" id="lvAvg">-</dd>
+      </dl>
+      <p class="small" data-t="live.eng.step"></p>
+      <p class="small" data-t="live.eng.model"></p>
+    </details>
+  </div>
+
+  <div id="simView">
+  <div class="card verdict">
+    <div>
+      <div class="row"><span class="chip" id="sev"></span><span class="small" id="conf"></span></div>
+      <h1 id="vText"></h1>
+      <dl class="vdl">
+        <dt data-t="where"></dt><dd><b id="vWhere"></b><span class="basis" id="vBasis"></span></dd>
+        <dt data-t="todo"></dt><dd id="vDo"></dd>
+      </dl>
+      <div class="row noprint">
+        <button class="btn" id="ticket" data-t="btn.ticket"></button>
+        <button class="btn" id="print" data-t="btn.print"></button>
+      </div>
+    </div>
+    <div id="schem"></div>
+    <div class="figs">
+      <div class="fig"><div class="k" data-t="fig.power"></div><div class="v num" id="fP"></div><div class="s num" id="fPe"></div></div>
+      <div class="fig"><div class="k" data-t="fig.loss"></div><div class="v num" id="fL"></div><div class="meter"><i id="fLb"></i></div></div>
+      <div class="fig"><div class="k" data-t="fig.money"></div><div class="v num" id="fM"></div><div class="s num" id="fMy"></div></div>
+      <div class="fig"><div class="k" data-t="fig.cond"></div><div class="v num" id="fG"></div><div class="s num" id="fT"></div></div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-t="chart.title"></h2><div class="grow"></div>
+        <div class="seg noprint"><button id="kIV" class="on" data-t="chart.iv"></button><button id="kPV" data-t="chart.pv"></button></div></div>
+      <div class="legend"><span><i></i><span data-t="chart.measured"></span></span><span><i class="e"></i><span data-t="chart.expected"></span></span><span><i class="l"></i><span data-t="chart.lost"></span></span></div>
+      <div id="plot"></div>
+    </div>
+    <div class="side">
+      <div class="card"><h2 data-t="why.title"></h2><ul class="ev" id="ev"></ul><p class="rule" id="rule"></p></div>
+      <div class="card pay" id="payCard"><h2 data-t="pay.title"></h2>
+        <label class="small"><span data-t="pay.cost"></span><br><input id="fix" type="number" min="0" step="50"></label>
+        <p id="payRes"></p></div>
+    </div>
+  </div>
+
+  <div class="card noprint"><h2 data-t="recent.title"></h2><div class="strip" id="strip"></div></div>
+
+  <details class="card eng" id="eng"><summary data-t="details.title"></summary>
+    <div class="eng-grid">
+      <div><table><thead><tr><th>Parameter</th><th class="n">Measured</th><th class="n">Expected</th><th class="n">Difference</th></tr></thead><tbody id="params"></tbody></table></div>
+      <div>
+        <h2>Model probability for each fault</h2><div id="probs"></div>
+        <dl class="meta" id="meta"></dl>
+        <div class="row noprint"><button class="btn" id="dlJson">Download sweep (JSON)</button><button class="btn" id="dlCsv">Download points (CSV)</button></div>
+      </div>
+    </div>
+  </details>
+  </div>
+</section>
+
+<!-- ===================== FLEET ===================== -->
+<section class="view" id="v-fleet">
+  <p class="small" style="margin:0"><span class="simtag" data-t="tag.sim"></span> <span data-t="fleet.note"></span></p>
+  <div class="card fleetfigs">
+    <div class="fig"><div class="v num" id="qT"></div><div class="k" data-t="fleet.sites"></div></div>
+    <div class="fig"><div class="v num" id="qH" style="color:var(--ok)"></div><div class="k" data-t="fleet.healthy"></div></div>
+    <div class="fig"><div class="v num" id="qA" style="color:var(--bad)"></div><div class="k" data-t="fleet.attention"></div></div>
+    <div class="fig"><div class="v num" id="qR"></div><div class="k" data-t="fleet.risk"></div></div>
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="fleet2">
+    <div class="card"><h2 data-t="fleet.map"></h2><div id="map"></div><p class="small" style="margin:6px 0 0" data-t="fleet.mapnote"></p></div>
+    <div class="card"><h2 data-t="fleet.queue"></h2><div class="scroll"><table><thead><tr>
+      <th data-t="th.site"></th><th data-t="th.locality"></th><th data-t="th.diag"></th><th data-t="th.where"></th>
+      <th class="n" data-t="th.loss"></th><th class="n nw" data-t="th.perday"></th><th class="nw" data-t="th.last"></th><th data-t="th.ticket"></th><th data-t="th.priority"></th>
+    </tr></thead><tbody id="qRows"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- ===================== MODEL ===================== -->
+<section class="view" id="v-model">
+  <div class="model2">
+    <div class="card">
+      <h2>Physics rules against the AI, on curves neither has seen</h2>
+      <table><thead><tr><th>Test set</th><th class="n">Physics rules</th><th class="n">AI</th></tr></thead><tbody id="bench"></tbody></table>
+      <p class="small">Score is macro-F1, where 1.0 is perfect. Both test sets are simulated, generated with random seeds the model never saw. Hard cases are dim light (15 to 35%), hot panels (55 to 68 °C) and mild faults.</p>
+      <p class="small"><b>How it works.</b> A Random Forest of 300 trees reads 22 physics features of the curve. Its probabilities are calibrated, an IsolationForest flags curves outside the training range, and the physics rules run alongside as a cross-check. Trained on <span id="nTrain" class="num"></span> curves from the pvlib twin of our panels. Real-bench results get added once we record real sweeps.</p>
+      <p class="small" style="font-weight:700" data-t="model.real"></p>
+    </div>
+    <div class="card"><h2>What the model looks at most</h2><div id="pImp" style="height:330px"></div></div>
+  </div>
+  <div class="model2" style="grid-template-columns:1fr 1fr">
+    <div class="card"><h2>Hard cases, physics rules</h2><div id="cmR"></div><p class="small" style="margin:8px 0 0">Rows are the true fault, columns the answer given.</p></div>
+    <div class="card"><h2>Hard cases, AI</h2><div id="cmA"></div><p class="small" style="margin:8px 0 0">Rows are the true fault, columns the answer given.</p></div>
+  </div>
+</section>
+
+<!-- ===================== LOG ===================== -->
+<section class="view" id="v-log">
+  <div class="filters" id="logFilters"></div>
+  <div class="card"><p class="small" style="margin:0 0 10px" data-t="log.title"></p>
+  <table><thead><tr><th>#</th><th data-t="th.time"></th><th data-t="th.node"></th><th data-t="th.source"></th><th data-t="th.diag"></th>
+    <th data-t="th.where"></th><th class="n" data-t="th.conf"></th><th class="n" data-t="th.loss"></th><th class="n" data-t="th.perday"></th><th data-t="th.rule"></th></tr></thead>
+  <tbody id="logRows"></tbody></table></div>
+</section>
+<!-- ===================== SOLAR FARM PLANNER ===================== -->
+<section class="view" id="v-farm">
+  <div class="farmbanner"><span class="simtag">PLANNING / SIMULATED</span><span data-t="farm.banner"></span></div>
+  <div class="card">
+    <div class="row"><h2 style="margin:0" data-t="tab.farm"></h2><span class="simtag" data-t="farm.assume"></span></div>
+    <div class="fgrid" id="fForm"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn dark" id="fPlan" data-t="farm.plan"></button>
+      <button class="btn" id="fEdit" data-t="farm.edit"></button>
+      <button class="btn" id="fClear" data-t="farm.clear"></button>
+      <button class="btn dark" id="fSim" data-t="farm.sim"></button>
+      <span class="small" id="fMsg"></span>
+    </div>
+    <p class="small" id="fEditNote" hidden style="margin:6px 0 0" data-t="farm.edit.on"></p>
+  </div>
+  <div class="two">
+    <div class="card">
+      <div class="row"><h2 style="margin:0" data-t="farm.map.title"></h2><span class="simtag" data-t="farm.planning"></span>
+        <div class="seg" id="fScn"><button data-s="A" class="">A</button><button data-s="B" class="on">B</button><button data-s="C">C</button></div>
+        <div class="seg" id="fView"><button data-w="node" class="on" data-t="farm.view.node"></button><button data-w="status" data-t="farm.view.status"></button></div></div>
+      <p class="small" style="margin:2px 0 4px" data-t="farm.map.cap"></p>
+      <div id="fMap"></div>
+      <p class="small" id="fClick" style="margin:4px 0" data-t="farm.click"></p>
+      <div class="legend small" style="flex-wrap:wrap"><span><i style="border-top:3px solid #1F7A4D"></i><span data-t="farm.leg.g"></span></span><span><i style="border-top:3px solid #E8A100"></i><span data-t="farm.leg.a"></span></span><span><i style="border-top:3px dashed #C4321C"></i><span data-t="farm.leg.r"></span></span><span data-t="farm.leg.dead"></span><span data-t="farm.leg.obs"></span></div>
+    </div>
+    <div class="side">
+      <div class="card"><div class="kpis" id="fKpis"></div><p class="small" id="fFarm" style="margin:8px 0 0"></p></div>
+      <div class="card"><p class="small" id="fBlock" style="margin:0" data-t="farm.click"></p><div id="fSimInfo" style="margin-top:8px"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><h2 style="margin:0" data-t="farm.sc.title"></h2><span class="simtag" data-t="farm.planning"></span><span class="small" data-t="farm.cost.note"></span></div>
+    <div class="scns" id="fScns"></div>
+    <p style="margin:4px 0 8px;font-weight:700" id="fTrade"></p>
+    <div id="fCmp"></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600" data-t="farm.prices"></summary><div class="fgrid" id="fPrices"></div></details>
+  </div>
+  <div class="card">
+    <div class="row"><h2 style="margin:0" data-t="maint.title"></h2><span class="simtag">SIMULATED</span><span class="realtag" data-t="tag.real"></span></div>
+    <p class="small" style="margin:2px 0 8px" data-t="maint.sub"></p>
+    <div class="qwrap">
+      <div style="max-height:470px;overflow:auto"><table class="qtbl"><thead><tr><th data-t="th.priority"></th><th data-t="th.site"></th><th data-t="th.diag"></th><th data-t="th.source"></th><th data-t="maint.status"></th></tr></thead><tbody id="qBody"></tbody></table>
+        <details id="qClosedWrap" style="margin-top:8px" hidden><summary class="small" id="qClosedT"></summary><table class="qtbl"><tbody id="qClosed"></tbody></table></details></div>
+      <div class="acard" id="aCard"><p class="small" data-t="maint.pick"></p></div>
+    </div>
+  </div>
+</section>
+<!-- ===================== FAULT RESOLUTION ===================== -->
+<section class="view" id="v-fix">
+  <div class="farmbanner"><span data-t="fix.banner"></span></div>
+  <div class="qwrap">
+    <div class="card"><h2 style="margin:0 0 6px" data-t="fix.active"></h2>
+      <div style="max-height:520px;overflow:auto"><table class="qtbl"><thead><tr><th data-t="th.priority"></th><th data-t="fix.col.id"></th><th data-t="th.site"></th><th data-t="th.diag"></th><th data-t="fix.level"></th><th data-t="fix.col.stage"></th></tr></thead><tbody id="xBody"></tbody></table></div></div>
+    <div class="card acard" id="xCard"><p class="small" data-t="fix.pick"></p></div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card"><h2 style="margin:0" data-t="fix.contacts"></h2><div id="cList"></div>
+      <div class="cform" id="cForm"></div><div class="row" style="margin-top:8px"><button class="btn dark" id="cSave" data-t="c.save"></button><button class="btn" id="cNew" data-t="fix.add"></button><span class="small" id="cMsg"></span></div></div>
+    <div class="side"><div class="card"><h2 style="margin:0 0 4px" data-t="fix.reports"></h2><div id="xReports"></div></div>
+      <div class="card"><h2 style="margin:0 0 4px" data-t="fix.history"></h2><div id="xHist" style="max-height:260px;overflow:auto"></div></div>
+      <div class="card"><h2 style="margin:0 0 4px" data-t="notify.history"></h2><div id="notifyHistory" style="max-height:320px;overflow:auto"></div></div></div>
+  </div>
+</section>
+<p class="foot" data-t="foot"></p>
+</main>
+
+<div id="shade"></div>
+<aside id="drawer" aria-label="Alerts">
+  <header><h2 style="margin:0" data-t="alerts.title"></h2><button class="btn" id="drawerX" aria-label="Close">✕</button></header>
+  <div id="alertList"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const FAULTS = ["healthy","soiling","partial_shade","series_resistance","bypass_short"];
+const FCOL = {healthy:"#1F7A4D",soiling:"#B7791F",partial_shade:"#5B4B8A",series_resistance:"#C4321C",bypass_short:"#14202B",
+  less_light:"#0E7C86",voltage_loss:"#7A2E8E",unclear:"#6E7985",no_baseline:"#9AA3AE"};
+const FLEETL = FAULTS.concat(["less_light","voltage_loss","unclear","no_baseline"]);   // SN-001 (real bench) findings
+const FIX = {soiling:300,partial_shade:500,series_resistance:800,bypass_short:1200};   // placeholder fix costs, editable on the page
+const FEAT = {voc_ratio:"Voc against expected",isc_ratio:"Isc against expected",pmax_ratio:"Pmax against expected",ff_ratio:"Fill factor against expected",
+  rs_ratio:"Series-resistance index",rs_norm:"Slope near Voc",step_score:"Mid-curve step",n_peaks:"Number of power peaks",g_est:"Light level",temp_c:"Panel temperature",
+  ff:"Fill factor",vmp_voc:"Vmp / Voc",imp_isc:"Imp / Isc",shape_10:"Current at 10% of Voc",shape_20:"Current at 20% of Voc",shape_30:"Current at 30% of Voc",
+  shape_40:"Current at 40% of Voc",shape_50:"Current at 50% of Voc",shape_60:"Current at 60% of Voc",shape_70:"Current at 70% of Voc",shape_80:"Current at 80% of Voc",shape_90:"Current at 90% of Voc"};
+let STR = {en:{}}, LANGS = {en:"English"}, LANG = "en";
+let mode = "bench", seed = 1, cur = null, kind = "iv", benchPanel = 1, liveTimer = null, back = "diag";
+let fleet = null, fleetFilter = "all", tab = "diag";
+try { LANG = localStorage.getItem("sn-lang") || "en"; } catch(e) {}
+
+/* ---------- translation layer ---------- */
+function T(key, p){
+  let s = (STR[LANG] && STR[LANG][key]) || STR.en[key] || key;
+  return s.replace(/\{(\w+)\}/g, (m,k) => { const v = p ? p[k] : undefined;
+    if (v && typeof v === "object" && v.key) return T(v.key, v.p); return v === undefined || v === null ? m : v; });
+}
+const say = (o, fallback) => (o && o.key) ? T(o.key, o.p) : (fallback || "");
+function applyStatic(){ document.querySelectorAll("[data-t]").forEach(el => el.textContent = T(el.dataset.t)); document.documentElement.lang = LANG; }
+function setLang(l, tell){
+  LANG = l; try { localStorage.setItem("sn-lang", l); } catch(e) {}
+  [...$("lang").children].forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  applyStatic(); setModeText(); if (cur) render(); if (fleet) { drawFleet(); drawAlerts(); } if (tab === "log") loadLog(); loadRecent();
+  if (mode === "live") { renderLive(); drawWhatif(true); }
+  if (tab === "farm" && FC) { buildFarmForm(); drawFarm(); renderQueue(); }
+  if (tab === "fix") { renderFix(); }
+  if (tell) fetch("/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({lang:l})}).catch(()=>{});
+}
+
+/* ---------- helpers ---------- */
+const nf = (x,d=1) => (x==null||isNaN(x)) ? "-" : Number(x).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc = x => x >= 0.995 ? ">99%" : (x*100).toFixed(0)+"%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("show"),3200); }
+function sevOf(r){ if (r.status!=="ok") return ["warn","sev.check"]; if (r.label==="healthy") return ["ok","sev.ok"];
+  return r.loss_pct>=20 ? ["bad","sev.high"] : r.loss_pct>=5 ? ["bad","sev.med"] : ["warn","sev.low"]; }
+const ago = m => m < 60 ? T("ago.min",{n:m}) : T("ago.h",{n:Math.round(m/60)});
+const clock = ts => new Date(ts*1000).toLocaleTimeString("en-IN",{hour12:false});
+function interp(xs, ys, x){ if (x <= xs[0]) return ys[0]; const n = xs.length; if (x >= xs[n-1]) return ys[n-1];
+  let lo=0, hi=n-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (xs[m] <= x) lo=m; else hi=m; }
+  const t = (x-xs[lo])/((xs[hi]-xs[lo])||1); return ys[lo] + t*(ys[hi]-ys[lo]); }
+function download(name, text, type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
+setInterval(()=>{ $("clock").textContent = new Date().toLocaleTimeString("en-IN",{hour12:false}); },1000);
+
+/* ---------- tabs ---------- */
+function showTab(v){ tab = v;
+  [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-"+v));
+  if (v==="fleet") loadFleet(); if (v==="model") loadModel(); if (v==="log") loadLog(); if (v==="farm") loadFarm(); if (v==="fix") loadFix();
+  if (v==="diag") { if (mode==="live") { drawLiveChart(); drawWhatif(true); drawTrend(); } else if (cur) drawChart(); } window.scrollTo(0,0);
+}
+$("tabs").onclick = e => { if (e.target.dataset.v) showTab(e.target.dataset.v); };
+
+/* ---------- test bench ---------- */
+const PRE = {healthy:{}, soiling:{soil:30}, shade:{shade:55}, rs:{rx:9}, bypass:{short:true}};
+function readouts(){ $("o-light").textContent=$("light").value+"%"; $("o-temp").textContent=$("temp").value+" °C";
+  $("o-shade").textContent=$("shade").value+"%"; $("o-soil").textContent=$("soil").value+"%"; $("o-rx").textContent=Number($("rx").value).toFixed(1)+" Ω";
+  const a = $("short").checked ? "bypass" : +$("shade").value>0 ? "shade" : +$("rx").value>0 ? "rs" : +$("soil").value>0 ? "soiling" : "healthy";
+  [...$("presets").children].forEach(b => b.classList.toggle("on", b.dataset.p === a)); }
+function preset(k){ $("shade").value=0; $("soil").value=0; $("rx").value=0; $("short").checked=false;
+  const p = PRE[k]; if (p.soil) $("soil").value=p.soil; if (p.shade) $("shade").value=p.shade; if (p.rx) $("rx").value=p.rx; if (p.short) $("short").checked=true;
+  benchScan(); }
+function body(store){ return {light:$("light").value/100, temp:+$("temp").value, shade:$("shade").value/100, soil:$("soil").value/100, rx:+$("rx").value,
+  short:$("short").checked, noise:$("noise").checked, panel:benchPanel, mid:$("mid").checked, seed, store, kwp:+$("kwp").value, tariff:+$("tariff").value}; }
+const post = (url, b) => fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+let deb = null;
+function benchScan(){ readouts(); clearTimeout(deb); deb = setTimeout(async () => {
+  const r = await post("/simulate", body(false)); if (mode !== "bench") return;
+  show({payload:r.payload, result:r.result, source:"sim", ts:r.ts, node:"SN-SIM-01"}); }, 110); }
+["light","temp","shade","soil","rx"].forEach(i => $(i).addEventListener("input", benchScan));
+["short","noise","mid"].forEach(i => $(i).addEventListener("change", benchScan));
+["kwp","tariff"].forEach(i => $(i).addEventListener("change", () => { if (mode==="bench") benchScan(); fleet=null; if (tab==="fleet") loadFleet(); }));
+$("presets").onclick = e => { if (e.target.dataset.p) preset(e.target.dataset.p); };
+$("rescan").onclick = () => { seed++; benchScan(); };
+$("send").onclick = async () => { const r = await post("/simulate", body(true));
+  $("sendRes").textContent = T("sent",{id:r.id, led:r.led, alert:r.alert}); cur.id = r.id; loadRecent(); fleet=null; loadFleet(true); };
+$("schem").onclick = e => { const h = e.target.dataset && e.target.dataset.hit; if (!h || mode!=="bench") return;
+  if (h==="joint") return preset("rs");
+  benchPanel = h.endsWith("A") ? 0 : 1;
+  if (h[0]==="d") { $("shade").value=0; $("soil").value=0; $("rx").value=0; $("short").checked=true; return benchScan(); }
+  if (+$("shade").value>0 || $("short").checked) return benchScan();
+  preset("shade"); };
+
+/* ---------- modes ---------- */
+function setModeText(){
+  $("modeNote").textContent = mode==="live" ? T("note.live2") : mode==="bench" ? T("note.bench") : "";
+  if (mode==="view" && cur) { $("viewTxt").textContent = T("view.site",{x:cur.title||cur.node}); $("viewBack").textContent = T("back."+back); }
+}
+function setMode(m){ mode = m;
+  $("mLive").classList.toggle("on", m==="live"); $("mBench").classList.toggle("on", m==="bench");
+  $("benchCard").hidden = m!=="bench"; $("viewBar").hidden = m!=="view";
+  $("liveView").hidden = m!=="live"; $("simView").hidden = m==="live";
+  clearInterval(liveTimer); $("liveStrip").hidden = true; setModeText();
+  if (m==="live"){   // real data only: SN-001 over USB, never a simulated sweep
+    $("siteChip").textContent = "SN-001"; $("srcTag").innerHTML = `<span class="realtag">${T("tag.real")}</span>`;
+    tele = bst = curves = null; curvesKey = ""; liveTick = 0; pollLive(); liveTimer = setInterval(pollLive, 1000); }
+  if (m==="bench"){ setNode("sim",0,"SN-SIM-01"); benchScan(); }
+}
+$("mLive").onclick = () => setMode("live"); $("mBench").onclick = () => setMode("bench");
+$("viewBack").onclick = () => { if (back==="fleet") { setMode("bench"); showTab("fleet"); } else if (back==="log") { setMode("bench"); showTab("log"); } else setMode("bench"); };
+/* ---------- live bench: real readings from SN-001 (telemetry + /bench), never a simulated sweep ---------- */
+let lkind = "iv", sst = null, tele = null, bst = null, curves = null, curvesKey = "", bevents = [], liveTick = 0, wiKey = "";
+const FIND_LAB = {"finding.ok":"healthy","finding.light":"less_light","finding.voltage":"voltage_loss","finding.unclear":"unclear"};
+const sgn = x => (x==null||isNaN(x)) ? "-" : (x>=0?"+":"") + nf(x,1);
+const FONT = () => ({family:getComputedStyle(document.body).fontFamily, size:12.5, color:"#44505C"});
+
+function drawStrip(d){
+  const el = $("liveStrip"), rs = d.readings || [], last = rs[rs.length-1];
+  if (mode!=="live" || !last || d.now - last.ts > 10) { el.hidden = true; return; }
+  el.hidden = false;
+  $("lsTag").innerHTML = last.source==="sim" ? `<span class="simtag">${T("tag.sim")}</span>` : `<span class="realtag">${T("tag.real")}</span>`;
+  $("lsV").textContent = last.v==null ? "-" : nf(last.v,2)+" V";
+  $("lsI").textContent = nf(last.ma,1)+" mA";
+  $("lsP").textContent = last.v==null ? "-" : nf(last.v*last.ma,1)+" mW";
+  const w = rs.filter(r => d.now - r.ts <= 60);
+  if (w.length > 1) {
+    const ys = w.map(r=>r.ma), lo = Math.min(...ys), hi = Math.max(...ys), sp = (hi-lo) || 1;
+    $("lsSvg").innerHTML = `<polyline fill="none" stroke="#1E4E9A" stroke-width="1.8" vector-effect="non-scaling-stroke" points="${
+      w.map(r => ((r.ts-(d.now-60))/60*240).toFixed(1)+","+(36-(r.ma-lo)/sp*32).toFixed(1)).join(" ")}"/>`;
+  } else $("lsSvg").innerHTML = "";
+}
+async function pollLive(){
+  liveTick++;
+  try {
+    const q = `node_id=SN-001&kwp=${encodeURIComponent($("kwp").value)}&tariff=${encodeURIComponent($("tariff").value)}`;
+    const [t, st, ss] = await Promise.all([fetch("/telemetry?node_id=SN-001").then(r=>r.json()), fetch("/bench/status?"+q).then(r=>r.json()), fetch("/twin/state?tariff="+encodeURIComponent($("tariff").value)).then(r=>r.json())]);
+    if (mode!=="live") return;
+    tele = t; bst = st; sst = ss;
+    const key = [st.baseline&&st.baseline.ts, st.short&&st.short.ma.toFixed(1), st.open&&st.open.v.toFixed(2)].join("|");
+    if (key !== curvesKey) { curvesKey = key; curves = await fetch("/bench/curves?node_id=SN-001").then(r=>r.json()); }
+    if (liveTick % 3 === 1) bevents = await fetch("/bench/events?node_id=SN-001&limit=60").then(r=>r.json());
+    if (mode==="live") renderLive();
+  } catch(e) { if (mode==="live") setNode("off"); } }
+$("setBase").onclick = async () => {
+  const r = await fetch("/bench/baseline", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({node_id:"SN-001"})}).catch(()=>null);
+  if (r && r.ok) { toast(T("live.base.done")); liveTick = 0; curvesKey = ""; pollLive(); } else toast(T("live.base.need")); };
+$("lkIV").onclick = () => { lkind="iv"; $("lkIV").classList.add("on"); $("lkPV").classList.remove("on"); drawLiveChart(); };
+$("lkPV").onclick = () => { lkind="pv"; $("lkPV").classList.add("on"); $("lkIV").classList.remove("on"); drawLiveChart(); };
+
+function renderLive(){
+  if (!tele || !bst) return;
+  const rs = tele.readings, last = rs[rs.length-1], age = last ? tele.now - last.ts : null;
+  drawStrip(tele); renderSimple(sst);
+  if (!last) setNode("tele_none", 0, "SN-001"); else if (age <= 10) setNode("tele", age, "SN-001"); else setNode("tele_stale", age, "SN-001");
+  // state chip: Short / Open / Load / Dark, from the bridge's 3 s rolling average
+  const m = tele.meta || {}, fresh = last && age <= 10 && m.state, chip = $("lvState");
+  if (!fresh) { chip.className = "chip"; chip.textContent = T("live.st.none"); $("lvStateD").textContent = ""; }
+  else { chip.className = "chip " + (!m.settled ? "" : m.state==="dark" ? "warn" : "ok");
+    chip.textContent = T("live.st."+m.state) + (m.settled ? "" : " · "+T("live.st.settling"));
+    $("lvStateD").textContent = m.state==="load" ? T("live.st.load.d",{r: m.ma_avg>0 ? nf(m.v_avg/(m.ma_avg/1000),0) : "-"}) : T("live.st."+m.state+".d"); }
+  const b = bst.baseline;
+  $("lvBase").textContent = b ? T("live.base.set",{t:clock(b.ts), i:nf(b.isc_ma,2), v:nf(b.voc_v,3)}) : T("live.base.none");
+  // verdict: the rule-based finding, the real % change and the scaled rupees
+  const f = bst.finding, ok = bst.status==="ok";
+  $("lvFinding").textContent = f ? T(f.key) : "";
+  let sk = null;
+  if (ok) sk = f.key==="finding.ok" ? ["ok","sev.ok"] : f.key==="finding.unclear" ? ["warn","sev.check"] : bst.loss_pct>=20 ? ["bad","sev.high"] : ["bad","sev.med"];
+  $("lvSev").hidden = !sk; if (sk) { $("lvSev").className = "chip "+sk[0]; $("lvSev").textContent = T(sk[1]); }
+  const s = bst.short, o = bst.open, ago = p => p ? T("live.ago",{s:Math.round(bst.now-p.ts)}) : "";
+  $("lvIsc").innerHTML = s ? `${nf(s.ma,2)} <small>mA</small>` : "-";
+  $("lvIscD").textContent = [bst.isc_pct!=null ? T("live.vsbase",{x:sgn(bst.isc_pct)}) : "", ago(s)].filter(Boolean).join(" · ");
+  $("lvVoc").innerHTML = o ? `${nf(o.v,3)} <small>V</small>` : "-";
+  $("lvVocD").textContent = [bst.voc_pct!=null ? T("live.vsbase",{x:sgn(bst.voc_pct)}) : "", ago(o)].filter(Boolean).join(" · ");
+  $("lvLoss").textContent = ok ? nf(bst.loss_pct,1)+"%" : "-"; $("lvLossB").style.width = ok ? Math.min(100,bst.loss_pct)+"%" : "0";
+  $("lvMoney").innerHTML = ok ? `₹${nf(bst.money.inr_day,2)} <small>${T("live.perday")}</small>` : "-";
+  $("lvMoneyY").textContent = ok ? T("live.peryear",{x:nf(bst.money.inr_year,0)}) : "";
+  $("lvScaled").textContent = T("live.scaled",{kwp:bst.assumptions.kwp});
+  // engineering details
+  $("lvRaw").textContent = m.raw || "-"; $("lvRate").textContent = nf(tele.rate,1);
+  $("lvAvg").textContent = m.ma_avg==null ? "-" : `${nf(m.v_avg,3)} V, ${nf(m.ma_avg,2)} mA, ±${nf(m.spread,2)} mA`;
+  if (tab==="diag") { drawLiveChart(); drawWhatif(); drawTrend(); }
+}
+
+function renderSimple(s){
+  const sm = s && s.simple; $("simpleLive").hidden = !sm;
+  if (!sm) { if (s && !renderSimple.opened) { renderSimple.opened = true; $("liveAdv").open = true; } return; }
+  const on = s.online, cls = {healthy:"ok", attention:"warn", critical:"bad"}[s.state] || "";
+  $("slChip").className = "chip " + cls; $("slChip").textContent = T(s.status_key);
+  $("slStatus").textContent = T(s.status_key); $("slStatus").style.color = on ? {ok:"#1F7A4D",warn:"#A66A00",bad:"#C4321C"}[cls] : "#6E7985";
+  $("slDropTxt").textContent = on && sm.drop_pct!=null ? T("simple.drop",{x:nf(sm.drop_pct,0), full:sm.thresholds.full_ma}) + (sm.settling ? " · " + T("simple.settling") : "") : "";
+  $("slCur").innerHTML = on && sm.avg_ma!=null ? `${nf(sm.avg_ma,2)} <small>mA</small>` : "-";
+  $("slDrop").textContent = on && sm.drop_pct!=null ? nf(sm.drop_pct,0)+"%" : "-"; $("slBar").style.width = on && sm.drop_pct!=null ? sm.drop_pct+"%" : "0";
+  $("slDropS").textContent = T("simple.drop.sub",{full:sm.thresholds.full_ma});
+  $("slMoney").innerHTML = on && s.money ? `₹${nf(s.money.inr_day,1)} <small>${T("live.perday")}</small>` : "-";
+  $("slMoneyS").textContent = s.money ? T("live.scaled",{kwp:s.money.kwp}) + ". " + T("simple.money.note",{full:s.money.full_ma}) : "";
+}
+$("liveAdv").addEventListener("toggle", () => { if ($("liveAdv").open) { drawLiveChart(); drawWhatif(true); } });
+
+function drawLiveChart(){
+  if (mode!=="live" || tab!=="diag" || !curves || !$("liveAdv").open) return;
+  const b = curves.baseline, n = curves.now, P = lkind==="pv", font = FONT();
+  $("lplotMsg").hidden = !!(b || n); $("lplot").hidden = !(b || n);
+  if (!(b || n)) { $("lplotMsg").textContent = T("live.chart.wait"); $("lcLost").textContent = ""; return; }
+  const y = (v,i) => P ? v*i : i, arr = c => ({x:c.points.map(q=>q[0]), y:c.points.map(q=>y(q[0],q[1]))});
+  const traces = [], hv = "%{x:.3f} V, %{y:.3f}<extra>";
+  if (b) { const B = arr(b);
+    if (n) { const N = arr(n), vmax = N.x[N.x.length-1];
+      traces.push({x:B.x, y:B.x.map((v,i) => Math.min(B.y[i], v > vmax ? 0 : interp(N.x, N.y, v))), mode:"lines", line:{width:0}, hoverinfo:"skip"});
+      traces.push({x:B.x, y:B.y, mode:"lines", fill:"tonexty", fillcolor:"rgba(196,50,28,.13)", line:{color:"#8A949E", dash:"dash", width:2}, hovertemplate:hv+T("live.chart.base")+"</extra>"});
+    } else traces.push({x:B.x, y:B.y, mode:"lines", line:{color:"#8A949E", dash:"dash", width:2}, hovertemplate:hv+T("live.chart.base")+"</extra>"}); }
+  if (n) { const N = arr(n); traces.push({x:N.x, y:N.y, mode:"lines", line:{color:"#1E4E9A", width:2.6}, hovertemplate:hv+T("live.chart.now")+"</extra>"}); }
+  // real points: solid dots now, hollow dots for the baseline
+  if (b) traces.push({x:[0,b.voc_v], y:[y(0,b.isc_ma),0], mode:"markers", marker:{size:10, color:"#fff", line:{color:"#8A949E", width:2.2}}, hovertemplate:hv+T("live.chart.base")+"</extra>"});
+  const sx = [], sy = [];
+  if (n) { sx.push(0, n.voc_v); sy.push(y(0,n.isc_ma), 0); }
+  if (curves.load) { sx.push(curves.load.v); sy.push(y(curves.load.v, curves.load.ma)); }
+  if (sx.length) traces.push({x:sx, y:sy, mode:"markers", marker:{size:11, color:"#1E4E9A", line:{color:"#fff", width:2}}, hovertemplate:hv+T("live.chart.now")+"</extra>"});
+  if (P) {   // max-power markers, from the model curves
+    if (b) traces.push({x:[b.vmp_v], y:[b.pmax_mw], mode:"markers", marker:{symbol:"diamond", size:10, color:"#fff", line:{color:"#8A949E", width:2}}, hovertemplate:nf(b.pmax_mw,3)+" mW<extra></extra>"});
+    if (n) traces.push({x:[n.vmp_v], y:[n.pmax_mw], mode:"markers", marker:{symbol:"diamond", size:11, color:"#1E4E9A", line:{color:"#fff", width:2}}, hovertemplate:nf(n.pmax_mw,3)+" mW<extra></extra>"}); }
+  const ax = t => ({title:{text:t, font}, gridcolor:"#ECEFF2", zeroline:false, linecolor:"#C8CED6", rangemode:"tozero", tickfont:font});
+  Plotly.react("lplot", traces, {margin:{l:62,r:14,t:10,b:46}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, showlegend:false,
+    xaxis:ax(T("ax.v")), yaxis:ax(P?T("ax.p"):T("ax.i")), hoverlabel:{font}}, {displayModeBar:false, responsive:true});
+  $("lcLost").textContent = curves.loss_curve_pct!=null ? T("live.chart.lost",{x:nf(curves.loss_curve_pct,1)}) : (n && !b ? T("live.chart.nobase") : "");
+}
+
+function drawWhatif(force){
+  const w = curves && curves.whatif;
+  $("wiNone").hidden = !!w; $("wiGrid").hidden = !w;
+  if (!w || mode!=="live" || tab!=="diag" || !$("liveAdv").open) { if (!w) wiKey = ""; return; }
+  $("wiNote").textContent = T("live.wi.note",{x:w.loss_pct}); $("wiUnreach").hidden = w.shade_reached;
+  const key = w.loss_pct + "|" + LANG; if (!force && key === wiKey) return; wiKey = key;
+  const font = {...FONT(), size:11.5}, h = w.healthy;
+  [["dust","#B7791F"],["shade","#5B4B8A"],["joint","#C4321C"]].forEach(([k,col]) => {
+    Plotly.react("wi_"+k, [
+      {x:h.map(q=>q[0]), y:h.map(q=>q[1]), mode:"lines", line:{color:"#8A949E", dash:"dash", width:1.6}, hoverinfo:"skip"},
+      {x:w[k].map(q=>q[0]), y:w[k].map(q=>q[1]), mode:"lines", line:{color:col, width:2.4}, hovertemplate:"%{x:.2f}, %{y:.2f}<extra></extra>"}],
+      {margin:{l:44,r:8,t:6,b:38}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, showlegend:false,
+       xaxis:{title:{text:"V ÷ Voc", font}, range:[0,1.02], gridcolor:"#ECEFF2", zeroline:false, tickfont:font},
+       yaxis:{title:{text:"I ÷ Isc", font}, range:[0,1.08], gridcolor:"#ECEFF2", zeroline:false, tickfont:font}},
+      {displayModeBar:false, responsive:true}); });
+}
+
+function drawTrend(){
+  if (mode!=="live" || tab!=="diag" || !tele) return;
+  const rs = tele.readings.filter(r => r.source==="real" && tele.now - r.ts <= 300), font = FONT();
+  const X = rs.map(r => new Date(r.ts*1000)), t0 = new Date((tele.now-300)*1000), t1 = new Date(tele.now*1000);
+  const line = (y, ya, col) => ({x:X, y, xaxis:"x", yaxis:ya, mode:"lines", line:{color:col, width:1.8}, connectgaps:false, hovertemplate:"%{y:.3f}<extra></extra>"});
+  const shapes = [], ann = [];
+  (bevents||[]).filter(e => tele.now - e.ts <= 300).forEach(e => {
+    const base = e.kind==="baseline", lab = FIND_LAB[e.data.key];
+    const col = base ? "#E8A100" : (lab==="healthy" ? "#1F7A4D" : "#C4321C"), t = new Date(e.ts*1000);
+    shapes.push({type:"line", xref:"x", yref:"paper", x0:t, x1:t, y0:0, y1:1, line:{color:col, width:1.6, dash:base?"dash":"solid"}});
+    ann.push({x:t, y:1, xref:"x", yref:"paper", xanchor:"left", yanchor:"top", showarrow:false, text:base ? T("live.trend.base") : T("f."+lab), font:{...font, size:11, color:col}, bgcolor:"rgba(255,255,255,.8)"}); });
+  const dom = (a,b) => ({domain:[a,b], gridcolor:"#ECEFF2", zeroline:false, tickfont:font, titlefont:font});
+  Plotly.react("trend", [line(rs.map(r=>r.ma), "y", "#1E4E9A"), line(rs.map(r=>r.v), "y2", "#B7791F"), line(rs.map(r=>r.v==null?null:r.v*r.ma), "y3", "#5B4B8A")],
+    {margin:{l:62,r:14,t:8,b:34}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, showlegend:false, shapes, annotations:ann,
+     xaxis:{range:[t0,t1], tickformat:"%H:%M:%S", gridcolor:"#ECEFF2", anchor:"y3", tickfont:font},
+     yaxis:{...dom(0.70,1), title:{text:T("ax.i"), font}}, yaxis2:{...dom(0.37,0.63), title:{text:T("ax.v"), font}}, yaxis3:{...dom(0,0.30), title:{text:T("ax.p"), font}},
+     hoverlabel:{font}}, {displayModeBar:false, responsive:true});
+}
+function setNode(s, age, node){ setNode.last = [s,age,node]; const d=$("nodeDot"); d.className="dot";
+  if (s==="online"){ d.classList.add("on"); $("nodeTxt").textContent=T("node.online",{node, s:age.toFixed(0)}); }
+  else if (s==="stale") $("nodeTxt").textContent=T("node.stale",{node, m:(age/60).toFixed(0)});
+  else if (s==="sim"){ d.classList.add("sim"); $("nodeTxt").textContent=T("node.sim",{node:node||"SN-SIM-01"}); }
+  else if (s==="tele"){ d.classList.add("on"); $("nodeTxt").textContent=T("node.tele",{node, s:Math.round(age)}); }
+  else if (s==="tele_stale"){ d.classList.add("off"); $("nodeTxt").textContent=T("node.tele.stale",{node, s:Math.round(age)}); }
+  else if (s==="tele_none") $("nodeTxt").textContent=T("node.tele.none",{node});
+  else if (s==="wait") $("nodeTxt").textContent=T("node.wait");
+  else { d.classList.add("off"); $("nodeTxt").textContent=T("node.off"); } }
+async function openScan(id, from){ const r = await fetch("/sweep/"+id).then(r=>r.json()); back = from||"diag"; showTab("diag"); setMode("view");
+  show({payload:r.payload, result:r.result, source:r.source, ts:r.ts, node:r.node_id, id:r.id, title:r.node_id+" #"+r.id}); setModeText(); }
+async function openSite(site){ const r = await fetch(`/fleet/site/${site}?tariff=${$("tariff").value}`).then(r=>r.json()); back = "fleet"; showTab("diag"); setMode("view");
+  show({payload:r.payload, result:r.result, source:"sim", ts:r.ts, node:site, title:site+", "+r.locality}); setModeText(); }
+function openRow(r){ closeDrawer(); if (r.bench) { showTab("diag"); setMode("live"); } else if (r.live) openScan(r.sweep_id, "fleet"); else openSite(r.site); }
+const whereOf = r => r.bench ? T(r.finding.key) : (r.label==="healthy" ? "" : say(r.location,""));
+const agoRow = r => r.bench && r.seconds_ago!=null && r.seconds_ago < 60 ? T("ago.s",{n:r.seconds_ago}) : ago(r.minutes_ago);
+
+/* ---------- diagnosis rendering ---------- */
+function show(c){ cur = c; render(); }
+function render(){
+  const {payload:p, result:r, source} = cur;
+  $("siteChip").textContent = cur.node;
+  $("srcTag").innerHTML = source==="sim" ? `<span class="simtag">${T("tag.sim")}</span>` : `<span class="realtag">${T("tag.real")}</span>`;
+  $("viewTag").innerHTML = $("srcTag").innerHTML;
+  const [sc, sk] = sevOf(r);
+  $("sev").className = "chip "+sc; $("sev").textContent = T(sk);
+  $("conf").textContent = T("f."+r.label) + " · " + T("fig.conf",{x:pc(r.confidence)}) + " · " + clock(cur.ts||Date.now()/1000);
+  $("vText").textContent = say(r.verdict, r.headline);
+  $("vWhere").textContent = say(r.location, "-");
+  $("vBasis").textContent = (r.location && r.location.basis && (r.location.kind!=="all" && r.location.kind!=="joint")) ? T("loc.basis."+r.location.basis) : "";
+  $("vDo").textContent = say(r.act, r.action);
+  $("fP").innerHTML = `${nf(r.measured.pmax_mw,0)} <small>mW</small>`; $("fPe").textContent = T("fig.expected",{x:nf(r.expected.pmax_mw,0)});
+  $("fL").textContent = nf(r.loss_pct,1)+"%"; $("fLb").style.width = Math.min(100,r.loss_pct)+"%";
+  $("fM").innerHTML = `₹${nf(r.money.inr_day,1)} <small>${T("fig.perday")}</small>`; $("fMy").textContent = T("fig.peryear",{x:nf(r.money.inr_year,0), k:r.assumptions.kwp});
+  $("fG").textContent = nf(r.light_pct,0)+"%"; $("fT").textContent = T("fig.temp",{x:nf(r.temp_c,1)});
+  drawString(); drawChart();
+  const ev = r.ev ? r.ev.map(i => T(i.key,i.p)) : (r.evidence||[]);
+  $("ev").innerHTML = ev.map(t => `<li>${esc(t)}</li>`).join("");
+  $("rule").innerHTML = (r.rules_agree ? esc(T("rule.agree")) : `<span style="color:var(--warn)">${esc(T("rule.disagree",{x:T("f."+r.rule_label)}))}</span>`)
+    + (r.out_of_distribution ? " "+esc(T("ood")) : "");
+  const faulty = r.status==="ok" && r.label!=="healthy" && r.money.inr_day>0;
+  $("payCard").hidden = !faulty;
+  $("ticket").hidden = r.status==="ok" && r.label==="healthy";
+  if (faulty) { if (render.fixFor !== r.label) { $("fix").value = FIX[r.label]; render.fixFor = r.label; } payback(); }
+  details();
+  [...$("strip").children].forEach(b => b.classList.toggle("sel", +b.dataset.id === cur.id));
+}
+function payback(){ const r = cur.result, cost = +$("fix").value||0, d = cost / r.money.inr_day;
+  $("payRes").textContent = d <= 1 ? T("pay.fast") : T("pay.result",{d:Math.ceil(d)}); }
+$("fix").addEventListener("input", () => cur && payback());
+
+function drawString(){
+  const r = cur.result, L = r.location || {kind:"none"}, lab = r.status==="ok" ? r.label : "none";
+  const bad="#C4321C", amber="#A66A00", ink="#44505C", wire="#14202B", py=56, pw=150, ph=96, X=[40,250];
+  const fp = L.panel ? (L.panel==="A"?0:1) : null, unsure = L.kind==="one_panel"||L.kind==="diode_one";
+  const hit = mode==="bench", hasMid = !!cur.payload.mid_v;
+  const panel = i => { const x=X[i], shaded = L.kind==="panel"&&fp===i, soil = lab==="soiling";
+    const st = (shaded||soil) ? bad : (L.kind==="one_panel" ? amber : "#7C8794");
+    let s = `<text x="${x}" y="${py-9}" font-size="13" font-weight="700" fill="${ink}">${esc(T("loc.panel",{x:"AB"[i]}))}</text>
+      <rect x="${x}" y="${py}" width="${pw}" height="${ph}" rx="5" fill="#E7EEF9" stroke="${st}" stroke-width="${(shaded||soil||L.kind==="one_panel")?2.2:1.3}" ${L.kind==="one_panel"?'stroke-dasharray="6 4"':''}/>`;
+    for (let c=0;c<4;c++) for (let q=0;q<2;q++) s += `<rect x="${x+9+c*34}" y="${py+8+q*42}" width="30" height="38" fill="#C6D5EF" stroke="#A9BDE2" stroke-width=".8"/>`;
+    if (shaded) s += `<path d="M${x} ${py} h${pw*0.72} l-${pw*0.3} ${ph} H${x} Z" fill="#14202B" opacity=".5"/>`;
+    if (soil) s += `<rect x="${x}" y="${py}" width="${pw}" height="${ph}" rx="5" fill="#8E6420" opacity=".3"/>`;
+    if (hit) s += `<rect class="hit" data-hit="p${"AB"[i]}" x="${x}" y="${py}" width="${pw}" height="${ph}" rx="5"/>`;
+    return s; };
+  const diode = i => { const cx=X[i]+75, b = L.kind==="diode"&&fp===i, col = b ? bad : (L.kind==="diode_one" ? amber : ink);
+    let s = `<line x1="${cx}" y1="${py+ph}" x2="${cx}" y2="166" stroke="${col}" stroke-width="1.5"/>
+      <path d="M${cx-8} 166 h16 l-8 14 Z" fill="${b?bad:"#fff"}" stroke="${col}" stroke-width="1.5"/><line x1="${cx-9}" y1="181" x2="${cx+9}" y2="181" stroke="${col}" stroke-width="1.8"/>`;
+    if (b) s += `<path d="M${cx-14} 160 V186" stroke="${bad}" stroke-width="2.4"/>`;
+    if (hit) s += `<rect class="hit" data-hit="d${"AB"[i]}" x="${cx-20}" y="${py+ph+2}" width="40" height="34" rx="4"/>`;
+    return s; };
+  const co = (x,y,tx,ty,txt,cls,extra) => `<g class="co ${cls||""}">${extra||""}<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}"/><circle class="pulse" cx="${x}" cy="${y}" r="5"/><circle cx="${x}" cy="${y}" r="3.5"/><rect rx="4"/><text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central">${esc(txt)}</text></g>`;
+  const where = say(L, "");
+  let call = "";
+  if (L.kind==="panel") call = co(X[fp]+75, py, X[fp]+75, 15, where);
+  else if (L.kind==="all" || L.kind==="one_panel") call = co(X[0]+pw, py, 220, 15, where, L.kind==="all"?"":"amber", `<line x1="${X[1]}" y1="${py}" x2="220" y2="15"/><circle cx="${X[1]}" cy="${py}" r="3.5"/>`);
+  else if (L.kind==="joint") call = co(435, 112, 435, 164, where);
+  else if (L.kind==="diode") call = co(X[fp]+75, 184, X[fp]+75, 204, where);
+  else if (L.kind==="diode_one") call = co(X[0]+84, 174, 220, 204, where, "amber", `<line x1="${X[1]+66}" y1="174" x2="220" y2="204"/><circle cx="${X[1]+66}" cy="174" r="3.5"/>`);
+  const jointBad = L.kind==="joint";
+  const led = r.status!=="ok" ? "#E8A100" : (r.label==="healthy" ? "#1F7A4D" : bad);
+  $("schem").innerHTML = `<svg viewBox="0 0 640 252" role="img" aria-label="${esc(where)}">
+    <path d="M${X[0]} 104 H22 V240 H590 V138" fill="none" stroke="${wire}" stroke-width="1.4"/>
+    ${hasMid ? `<path d="M220 104 V224 H520 V138" fill="none" stroke="#8A949E" stroke-width="1.3" stroke-dasharray="3 4"/><circle cx="220" cy="104" r="3" fill="#8A949E"/><text x="512" y="219" text-anchor="end" font-size="11.5" fill="#6E7985">${esc(T("c.mid"))}</text>` : ""}
+    <line x1="${X[0]+pw}" y1="104" x2="${X[1]}" y2="104" stroke="${wire}" stroke-width="1.6"/>
+    ${panel(0)}${panel(1)}${diode(0)}${diode(1)}
+    <line x1="${X[1]+pw}" y1="104" x2="418" y2="104" stroke="${wire}" stroke-width="1.6"/>
+    ${jointBad ? `<path d="M418 104 l5 -9 l8 18 l8 -18 l8 18 l5 -9" fill="none" stroke="${bad}" stroke-width="2.2"/>`
+               : `<rect x="418" y="97" width="15" height="14" rx="2" fill="#fff" stroke="${ink}" stroke-width="1.4"/><rect x="437" y="97" width="15" height="14" rx="2" fill="${ink}"/>`}
+    <text x="435" y="88" text-anchor="middle" font-size="11.5" fill="#6E7985">MC4</text>
+    ${hit ? `<rect class="hit" data-hit="joint" x="410" y="76" width="50" height="44" rx="4"/>` : ""}
+    <line x1="452" y1="104" x2="490" y2="104" stroke="${wire}" stroke-width="1.6"/>
+    <rect x="490" y="70" width="120" height="68" rx="7" fill="#fff" stroke="${wire}" stroke-width="1.5"/>
+    <text x="550" y="100" text-anchor="middle" font-size="13.5" font-weight="700" fill="${wire}">SN-1</text>
+    <text x="550" y="118" text-anchor="middle" font-size="11.5" fill="#6E7985">ESP32 + INA219</text>
+    <circle cx="598" cy="82" r="4.5" fill="${led}"/>
+    <rect x="564" y="16" width="46" height="26" rx="3" fill="#FCEFC9" stroke="#E8A100" stroke-width="1.3"/>
+    <line x1="587" y1="42" x2="587" y2="70" stroke="${wire}" stroke-width="1.2"/>
+    <text x="558" y="33" text-anchor="end" font-size="11.5" fill="#6E7985">${nf(r.light_pct,0)}%</text>
+    ${call}</svg>`;
+  $("schem").querySelectorAll("g.co").forEach(g => { const t=g.querySelector("text"), b=t.getBBox(), rc=g.querySelector("rect");
+    let dx = 0; if (b.x-9 < 2) dx = 2-(b.x-9); if (b.x+b.width+9 > 638) dx = 638-(b.x+b.width+9);
+    if (dx) { t.setAttribute("x", +t.getAttribute("x")+dx); }
+    const bb = dx ? t.getBBox() : b;
+    rc.setAttribute("x", bb.x-9); rc.setAttribute("y", bb.y-4); rc.setAttribute("width", bb.width+18); rc.setAttribute("height", bb.height+8); });
+}
+
+function drawChart(){
+  if (!cur || tab!=="diag") return;
+  const r = cur.result, P = kind==="pv";
+  const m = cur.payload.points.slice().sort((a,b)=>a[0]-b[0]), e = r.expected_points.slice().sort((a,b)=>a[0]-b[0]);
+  const y = q => P ? q[0]*q[1] : q[1];
+  const mv = m.map(q=>q[0]), my = m.map(y), ev = e.map(q=>q[0]), ey = e.map(y), vmax = mv[mv.length-1];
+  const floor = ev.map((v,i) => Math.min(ey[i], v > vmax ? 0 : interp(mv, my, v)));
+  const font = {family:getComputedStyle(document.body).fontFamily, size:12.5, color:"#44505C"};
+  const traces = [
+    {x:ev, y:floor, mode:"lines", line:{width:0}, hoverinfo:"skip"},
+    {x:ev, y:ey, mode:"lines", fill:"tonexty", fillcolor:"rgba(196,50,28,.13)", line:{color:"#8A949E", dash:"dash", width:2},
+      hovertemplate:"%{x:.2f} V, %{y:.0f}<extra>"+T("chart.expected")+"</extra>"},
+    {x:mv, y:my, mode:"lines+markers", line:{color:"#1E4E9A", width:2.6}, marker:{size:4, color:"#1E4E9A"},
+      hovertemplate:"%{x:.2f} V, %{y:.0f}<extra>"+T("chart.measured")+"</extra>"}];
+  const ann = [];
+  if (r.status==="ok" && r.label!=="healthy"){
+    const mi = m.map(q=>q[1]), imax = Math.max(...mi); let k = -1;
+    if (r.label==="partial_shade"){ let best=0; for (let j=0;j<m.length-3;j++){ if (mv[j] < 0.12*vmax || mv[j] > 0.9*vmax) continue; const d = mi[j]-mi[j+3]; if (d>best){ best=d; k=j+1; } } }
+    else if (r.label==="series_resistance"){ for (let j=0;j<m.length;j++) if (mi[j] >= 0.55*imax) k=j; }
+    else if (r.label==="soiling"){ let best=1e9; for (let j=0;j<m.length;j++){ const d=Math.abs(mv[j]-0.3*vmax); if (d<best){ best=d; k=j; } } }
+    else k = m.length-1;
+    if (k>=0) ann.push({x:mv[k], y:my[k], text:T("c."+r.label), showarrow:true, arrowhead:0, arrowwidth:1.3, arrowcolor:"#C4321C",
+      ax: r.label==="bypass_short" ? -70 : 46, ay: r.label==="soiling" ? 40 : -44, font:{...font, color:"#C4321C", size:12.5}, bgcolor:"#fff", bordercolor:"#F0C6BD", borderpad:4});
+  }
+  if (P){ let k=0; my.forEach((v,i)=>{ if (v>my[k]) k=i; }); let j=0; ey.forEach((v,i)=>{ if (v>ey[j]) j=i; });
+    traces.push({x:[ev[j]], y:[ey[j]], mode:"markers", marker:{size:9, color:"#fff", line:{color:"#8A949E", width:2}}, hovertemplate:nf(ey[j],0)+" mW<extra></extra>"});
+    traces.push({x:[mv[k]], y:[my[k]], mode:"markers", marker:{size:10, color:"#1E4E9A", line:{color:"#fff", width:2}}, hovertemplate:nf(my[k],0)+" mW<extra></extra>"}); }
+  const ax = t => ({title:{text:t, font}, gridcolor:"#ECEFF2", zeroline:false, linecolor:"#C8CED6", rangemode:"tozero", tickfont:font});
+  Plotly.react("plot", traces, {margin:{l:58,r:14,t:10,b:46}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, showlegend:false, annotations:ann,
+    xaxis:ax(T("ax.v")), yaxis:ax(P?T("ax.p"):T("ax.i")), hoverlabel:{font}}, {displayModeBar:false, responsive:true});
+}
+$("kIV").onclick = () => { kind="iv"; $("kIV").classList.add("on"); $("kPV").classList.remove("on"); drawChart(); };
+$("kPV").onclick = () => { kind="pv"; $("kPV").classList.add("on"); $("kIV").classList.remove("on"); drawChart(); };
+
+function details(){
+  const r = cur.result, p = cur.payload, m = r.measured, e = r.expected, f = r.features;
+  const rows = [["Short-circuit current, Isc",m.isc_ma,e.isc_ma,"mA",1],["Open-circuit voltage, Voc",m.voc_v,e.voc_v,"V",2],["Maximum power, Pmax",m.pmax_mw,e.pmax_mw,"mW",0],
+    ["Fill factor",m.ff,e.ff,"",3],["Voltage at maximum power, Vmp",m.vmp_v,null,"V",2],["Current at maximum power, Imp",m.imp_ma,null,"mA",1],
+    ["Series-resistance index",f.rs_ratio,1,"x",2],["Mid-curve step score",f.step_score,null,"",2],["Peaks in the power curve",f.n_peaks,1,"",0]];
+  $("params").innerHTML = rows.map(([n,a,b,u,d]) => { let dl = "";
+    if (b!=null && b!==0){ const q=(a/b-1)*100; dl = `<span class="${Math.abs(q)>5?"neg":""}">${q>=0?"+":""}${q.toFixed(1)}%</span>`; }
+    return `<tr><td>${n}</td><td class="n">${nf(a,d)} ${u}</td><td class="n">${b==null?"":nf(b,d)+" "+u}</td><td class="n">${dl}</td></tr>`; }).join("");
+  const ks = Object.keys(r.probs).sort((a,b)=>r.probs[b]-r.probs[a]);
+  $("probs").innerHTML = ks.map(k => `<div class="prob ${k===r.label?"top":""}"><span>${esc(T("f."+k))}</span><span class="t"><i style="width:${(r.probs[k]*100).toFixed(1)}%"></i></span><span class="num" style="text-align:right">${(r.probs[k]*100).toFixed(1)}%</span></div>`).join("");
+  const pts = p.points, meta = {"Node":cur.node, "Source":cur.source==="sim"?"simulated on the physics twin":"measured by the node",
+    "Sweep":`${pts.length} points, ${nf(Math.min(...pts.map(q=>q[0])),2)} to ${nf(Math.max(...pts.map(q=>q[0])),2)} V`,
+    "Reference cell":nf(p.ref_isc_ma,1)+" mA", "Panel temperature":nf(p.temp_c,1)+" °C",
+    "Mid-point sensor":p.mid_v?"present":"not fitted", "Firmware":p.fw||"-", "Model":"Calibrated Random Forest, 300 trees, with physics rules as cross-check"};
+  $("meta").innerHTML = Object.entries(meta).map(([k,v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+}
+$("dlJson").onclick = () => download(`${cur.node}-sweep.json`, JSON.stringify({payload:cur.payload, result:cur.result}, null, 1), "application/json");
+$("dlCsv").onclick = () => download(`${cur.node}-points.csv`, "volts,milliamps,mid_volts\n"+cur.payload.points.map((q,i)=>`${q[0]},${q[1]},${cur.payload.mid_v?cur.payload.mid_v[i]:""}`).join("\n"), "text/csv");
+$("print").onclick = () => { $("eng").open = true; setTimeout(()=>window.print(), 150); };
+$("ticket").onclick = async () => { const r = await post("/tickets", {site:cur.node, label:cur.result.label, sweep_id:cur.id||null}); toast(T("ticket.done",{id:r.id})); fleet=null; loadFleet(true); };
+
+async function loadRecent(){
+  let h = []; try { h = await fetch("/history?limit=48").then(r=>r.json()); } catch(e) {}
+  if (!h.length) { $("strip").innerHTML = `<span class="small">${esc(T("recent.empty"))}</span>`; return; }
+  $("strip").innerHTML = h.reverse().map(r => { const [sc] = sevOf(r);
+    return `<button class="${sc}${cur&&cur.id===r.id?" sel":""}" data-id="${r.id}" title="#${r.id} ${clock(r.ts)} ${esc(T("f."+r.label))}, ${nf(r.loss_pct,1)}%"></button>`; }).join("");
+}
+$("strip").onclick = e => { if (e.target.dataset.id) openScan(e.target.dataset.id, "diag"); };
+
+/* ---------- fleet + alerts ---------- */
+let fleetQ = {};
+function fleetPri(site){ const i = fleetQ[site]; return i ? `<span class="cat ${i.category}" title="${esc(T("th.priority"))}">${esc(T("cat."+i.category))} ${nf(i.score,0)}</span>` : ""; }
+async function loadFleet(quiet){
+  try { const q = await fetch("/maint/queue").then(r=>r.json()); fleetQ = {}; q.items.forEach(i => { if (!["resolved","false_alarm"].includes(i.status) && !fleetQ[i.node]) fleetQ[i.node] = i; }); } catch(e) {}
+  try { fleet = await fetch(`/fleet?tariff=${$("tariff").value}&kwp=${$("kwp").value}`).then(r=>r.json()); } catch(e) { return; }
+  drawAlerts(); if (tab==="fleet" || !quiet) drawFleet();
+}
+function drawFleet(){
+  if (!fleet || tab!=="fleet") return; const d = fleet;
+  $("qT").textContent=d.total; $("qH").textContent=d.healthy; $("qA").textContent=d.attention; $("qR").textContent="₹"+nf(d.inr_day_at_risk,0);
+  $("filters").innerHTML = `<button data-f="all" class="${fleetFilter==="all"?"on":""}">${esc(T("fleet.all"))} ${d.total}</button>` +
+    FLEETL.filter(k=>d.distribution[k]).map(k => `<button data-f="${k}" class="${fleetFilter===k?"on":""}">${esc(T("f."+k))} ${d.distribution[k]}</button>`).join("");
+  const rows = d.rows.filter(r => fleetFilter==="all" || r.label===fleetFilter);
+  $("qRows").innerHTML = rows.map(r => { const [sc] = sevOf(r);
+    const tag = r.live ? (r.source==="real" ? `<span class="realtag nw">Live</span> <span class="realtag nw">${esc(T("log.f.real"))}</span>` : '<span class="simtag">Live</span>') : "";
+    const pw = r.bench && r.power_mw!=null ? `<div class="small">${esc(T("fleet.live.now",{x:nf(r.power_mw,2)}))}</div>` : "";
+    return `<tr class="click" data-site="${r.site}"><td><b>${r.site}</b> ${tag}${pw}</td><td>${esc(r.locality)}</td><td><span class="chip ${sc}">${esc(T("f."+r.label))}</span></td>
+      <td${r.bench?' class="small" style="min-width:230px"':""}>${esc(whereOf(r))}</td><td class="n">${nf(r.loss_pct,1)}%</td><td class="n"><b>${nf(r.inr_day,1)}</b></td><td class="nw">${esc(agoRow(r))}</td><td>${esc(r.ticket||"")}</td><td>${fleetPri(r.site)}</td></tr>`; }).join("");
+  const font = {family:getComputedStyle(document.body).fontFamily, size:12, color:"#44505C"};
+  const traces = FLEETL.filter(k => rows.some(r=>r.label===k)).map(k => { const rs = rows.filter(r=>r.label===k);
+    return {x:rs.map(r=>r.lon), y:rs.map(r=>r.lat), customdata:rs.map(r=>r.site), name:T("f."+k), mode:k==="healthy"?"markers":"markers+text",
+      text:rs.map(r=>r.site), textposition:"top center", textfont:{...font, size:11},
+      hovertext:rs.map(r=>`${r.site}, ${r.locality}<br>${T("f."+r.label)}<br>₹${nf(r.inr_day,1)} ${T("fig.perday")}`), hoverinfo:"text",
+      marker:{color:FCOL[k], size:rs.map(r=>k==="healthy"?9:11+Math.sqrt(r.inr_day)*2.6), opacity:k==="healthy"?.55:.9, line:{color:"#fff", width:1.5}}}; });
+  const bn = rows.filter(r => r.bench);   // highlight the real node with a ring
+  if (bn.length) traces.push({x:bn.map(r=>r.lon), y:bn.map(r=>r.lat), mode:"markers", hoverinfo:"skip", showlegend:false, marker:{size:30, color:"rgba(0,0,0,0)", line:{color:"#E8A100", width:3}}});
+  Plotly.react("map", traces, {margin:{l:6,r:6,t:6,b:6}, paper_bgcolor:"#fff", plot_bgcolor:"#F7F8FA", font, hoverlabel:{font},
+    xaxis:{visible:false}, yaxis:{visible:false, scaleanchor:"x", scaleratio:1.03},
+    legend:{orientation:"h", y:-0.02, font}, showlegend:true}, {displayModeBar:false, responsive:true});
+  $("map").removeAllListeners && $("map").removeAllListeners("plotly_click");
+  $("map").on("plotly_click", ev => { const s = ev.points[0].customdata; const r = fleet.rows.find(q=>q.site===s); if (r) openRow(r); });
+}
+$("filters").onclick = e => { if (e.target.dataset.f) { fleetFilter = e.target.dataset.f; drawFleet(); } };
+$("qRows").onclick = e => { const tr = e.target.closest("tr"); if (tr) { const r = fleet.rows.find(q=>q.site===tr.dataset.site); if (r) openRow(r); } };
+const kbOf = l => ({soiling:"soiling", partial_shade:"partial_shade", series_resistance:"loose_connection", bypass_short:"bypass_diode", less_light:"light_blocked", voltage_loss:"unexpected_readings", unclear:"unexpected_readings"})[l] || "unexpected_readings";
+function drawAlerts(){
+  if (!fleet) return; const a = fleet.rows.filter(r => (r.label!=="healthy" || r.status!=="ok") && r.label!=="no_baseline");
+  $("bellN").hidden = !a.length; $("bellN").textContent = a.length;
+  $("alertList").innerHTML = a.length ? a.map(r => { const [sc, sk] = sevOf(r);
+    return `<button class="al" data-site="${r.site}"><div class="t"><span>${esc(T("f."+r.label))}</span><span class="num">₹${nf(r.inr_day,1)} ${esc(T("fig.perday"))}</span></div>
+      <div class="w">${esc(whereOf(r))}</div><div class="w" style="font-weight:500">→ ${esc(T("kb."+kbOf(r.label)+".s1"))}</div><div class="m">${r.site}, ${esc(r.locality)} · ${r.bench ? `<span class="realtag">${esc(T("tag.real"))}</span> · ` : ""}${esc(agoRow(r))} · <span class="chip ${sc}">${esc(T(sk))}</span></div></button>`; }).join("")
+    : `<p class="small">${esc(T("alerts.empty"))}</p>`;
+}
+const closeDrawer = () => document.body.classList.remove("drawer");
+$("bell").onclick = () => { document.body.classList.add("drawer"); if (!fleet) loadFleet(true); };
+$("drawerX").onclick = closeDrawer; $("shade").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key==="Escape") closeDrawer(); });
+$("alertList").onclick = e => { const b = e.target.closest(".al"); if (b) { const r = fleet.rows.find(q=>q.site===b.dataset.site); if (r) openRow(r); } };
+
+/* ---------- model ---------- */
+async function loadModel(){
+  const b = await fetch("/benchmark").then(r=>r.json()); if (!b.standard) return;
+  $("bench").innerHTML = ["standard","hard"].map(k => `<tr><td>${k==="standard"?"Normal conditions":"Hard cases"}</td><td class="n">${b[k].rules.macro_f1.toFixed(3)}</td><td class="n"><b>${b[k].ai.macro_f1.toFixed(3)}</b></td></tr>`).join("");
+  $("nTrain").textContent = (b.n_train||0).toLocaleString("en-IN");
+  const imp = Object.entries(b.importances||{}).slice(0,10).reverse().map(([k,v]) => [FEAT[k]||k, v]);
+  const font = {family:getComputedStyle(document.body).fontFamily, size:12.5, color:"#44505C"};
+  Plotly.react("pImp", [{x:imp.map(q=>q[1]), y:imp.map(q=>q[0]), type:"bar", orientation:"h", marker:{color:"#1E4E9A"}, hovertemplate:"%{x:.3f}<extra></extra>"}],
+    {margin:{l:200,r:12,t:6,b:30}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, xaxis:{gridcolor:"#ECEFF2"}}, {displayModeBar:false, responsive:true});
+  const cm = M => { const mx = Math.max(...M.flat()); return `<table class="cm"><tr><th></th>${b.classes.map(c=>`<th>${esc(STR.en["f."+c])}</th>`).join("")}</tr>` +
+    M.map((row,i) => `<tr><th style="text-align:left">${esc(STR.en["f."+b.classes[i]])}</th>${row.map((v,j) => `<td style="background:${i===j?`rgba(31,122,77,${0.1+0.6*v/mx})`:(v?`rgba(196,50,28,${0.1+0.6*v/mx})`:"#F7F8FA")}">${v}</td>`).join("")}</tr>`).join("") + "</table>"; };
+  $("cmR").innerHTML = cm(b.hard.rules.confusion); $("cmA").innerHTML = cm(b.hard.ai.confusion);
+}
+
+/* ---------- scan log ---------- */
+let logFilter = "all";
+function drawLogFilters(){
+  $("logFilters").innerHTML = [["all","log.f.all"],["real","log.f.real"],["sim","log.f.sim"]].map(([k,t]) =>
+    `<button data-f="${k}" class="${logFilter===k?"on":""}">${esc(T(t))}</button>`).join("");
+}
+$("logFilters").onclick = e => { if (e.target.dataset.f) { logFilter = e.target.dataset.f; loadLog(); } };
+async function loadLog(){
+  drawLogFilters();
+  const [h, ev] = await Promise.all([fetch("/history?limit=100").then(r=>r.json()), fetch("/bench/events?limit=100").then(r=>r.json()).catch(()=>[])]);
+  const all = [...h.map(r => ({ts:r.ts, real:r.source!=="sim", r})), ...ev.map(e => ({ts:e.ts, real:true, e}))]
+    .filter(x => logFilter==="all" || (logFilter==="real" ? x.real : !x.real)).sort((a,b) => b.ts-a.ts).slice(0,150);
+  const tag = real => real ? `<span class="realtag">${esc(T("tag.real"))}</span>` : `<span class="simtag">${esc(T("tag.sim"))}</span>`;
+  $("logRows").innerHTML = all.map(x => {
+    if (x.e) { const e = x.e, d = e.data, base = e.kind==="baseline", lab = FIND_LAB[d.key] || "unclear";
+      const [sc] = base ? ["warn"] : sevOf({status:"ok", label:lab, loss_pct:d.loss_pct});
+      const det = base ? T("log.base.d",{i:nf(d.isc_ma,2), v:nf(d.voc_v,3)}) : `Isc ${sgn(d.isc_pct)}%, Voc ${sgn(d.voc_pct)}%`;
+      return `<tr class="click" data-ev="1"><td>B${e.id}</td><td>${clock(e.ts)}</td><td>${esc(e.node_id)}</td><td>${tag(true)}</td>
+        <td><span class="chip ${sc}">${esc(base ? T("log.baseline") : T("f."+lab))}</span></td><td>${esc(det)}</td><td class="n">-</td>
+        <td class="n">${base ? "-" : nf(d.loss_pct,1)+"%"}</td><td class="n">${base ? "-" : nf(d.inr_day,1)}</td><td>-</td></tr>`; }
+    const r = x.r, [sc] = sevOf(r);
+    return `<tr class="click" data-id="${r.id}"><td>${r.id}</td><td>${clock(r.ts)}</td><td>${esc(r.node_id)}</td><td>${tag(r.source!=="sim")}</td>
+    <td><span class="chip ${sc}">${esc(T("f."+r.label))}</span></td><td>${r.label==="healthy"?"":esc(say(r.location,""))}</td><td class="n">${pc(r.confidence)}</td>
+    <td class="n">${nf(r.loss_pct,1)}%</td><td class="n">${nf(r.inr_day,1)}</td><td>${esc(T("f."+r.rule_label))}</td></tr>`; }).join("")
+    || `<tr><td colspan="10" class="small">${esc(T("log.empty"))}</td></tr>`;
+}
+$("logRows").onclick = e => { const tr = e.target.closest("tr"); if (!tr) return;
+  if (tr.dataset.ev) { showTab("diag"); setMode("live"); } else if (tr.dataset.id) openScan(tr.dataset.id, "log"); };
+
+/* ---------- solar farm planner (PLANNING / SIMULATED) + maintenance queue ---------- */
+let FC = null, FP = null, FSIM = null, fView = "node", fScn = "B", fEdit = false, fBusy = false, Q = null, qSel = null;
+const FORM = [["farm.mode","select",["area","dims"],"farm.size.mode"],["farm.acres","number",null,"farm.acres","area"],["farm.aspect","number",null,"farm.aspect","area"],
+  ["farm.length_m","number",null,"farm.length","dims"],["farm.width_m","number",null,"farm.width","dims"],["grid.rows","number",null,"farm.rows"],["grid.cols","number",null,"farm.cols"],
+  ["node.max_blocks","number",null,"farm.maxblocks"],["node.max_dist_m","number",null,"farm.maxdist"],["lora.range_m","number",null,"farm.lora"],["lora.obstructed","check",null,"farm.obstructed"],
+  ["lora.obstructed_factor","number",null,"farm.obsfactor"],["gateways.mode","select",["auto","fixed"],"farm.gw.mode"],["gateways.count","number",null,"farm.gw.count","fixed"],["gateways.redundant","check",null,"farm.gw.redundant"],["budget_inr","number",null,"farm.budget"]];
+const getp = (o,p) => p.split(".").reduce((a,k)=>a==null?a:a[k], o), setp = (o,p,v) => { const ks=p.split("."); const l=ks.pop(); ks.reduce((a,k)=>a[k], o)[l]=v; };
+function buildFarmForm(){
+  if (!FC) return;
+  $("fForm").innerHTML = FORM.filter(f => !f[4] || (f[4]==="area" ? FC.farm.mode!=="dims" : f[4]==="dims" ? FC.farm.mode==="dims" : FC.gateways.mode==="fixed")).map(([path,ty,opts,lab]) => {
+    const v = getp(FC, path);
+    if (ty==="check") return `<label class="chk"><input type="checkbox" data-p="${path}" ${v?"checked":""}>${esc(T(lab))}</label>`;
+    if (ty==="select") return `<label>${esc(T(lab))}<select data-p="${path}">${opts.map(o => `<option value="${o}" ${v===o?"selected":""}>${esc(T(path==="farm.mode" ? (o==="area"?"farm.mode.acres":"farm.mode.dims") : (o==="auto"?"farm.gw.auto":"farm.gw.fixed")))}</option>`).join("")}</select></label>`;
+    return `<label>${esc(T(lab))}<input type="number" step="any" data-p="${path}" value="${v==null?"":v}"></label>`; }).join("");
+  $("fPrices").innerHTML = Object.keys(FC.prices_inr).map(k => `<label>${esc(T("price."+k))}<input type="number" step="any" data-pr="${k}" value="${FC.prices_inr[k]}"></label>`).join("");
+}
+$("fForm").onchange = e => { const el = e.target, p = el.dataset.p; if (!p) return;
+  const v = el.type==="checkbox" ? el.checked : el.tagName==="SELECT" ? el.value : (el.value==="" ? null : +el.value); setp(FC, p, v);
+  if (p==="farm.mode" || p==="gateways.mode") buildFarmForm(); };
+$("fPrices").onchange = e => { const k = e.target.dataset.pr; if (k) { FC.prices_inr[k] = +e.target.value; runPlan(); } };
+async function runPlan(){
+  if (fBusy) return; fBusy = true; $("fMsg").textContent = T("farm.working");
+  try { const r = await fetch("/planner/plan", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({config:FC, save:true})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
+    FC = d.config; FP = d.scenarios; FSIM = null; $("fMsg").textContent = ""; $("fSimInfo").innerHTML = ""; drawFarm();
+  } catch(e) { $("fMsg").textContent = T("farm.err",{x:e.message}); }
+  fBusy = false; }
+async function loadFarm(){
+  if (!FC) { FC = await fetch("/planner/config").then(r=>r.json()); buildFarmForm(); await runPlan(); } else drawFarm();
+  loadQueue(); }
+$("fPlan").onclick = runPlan;
+$("fEdit").onclick = () => { fEdit = !fEdit; $("fEdit").classList.toggle("dark", fEdit); $("fEditNote").hidden = !fEdit; };
+$("fClear").onclick = () => { FC.obstacles = []; runPlan(); };
+$("fScn").onclick = e => { const b = e.target.closest("button[data-s]"); if (b){ fScn = b.dataset.s; drawFarm(); } };
+$("fView").onclick = e => { const b = e.target.closest("button[data-w]"); if (b){ fView = b.dataset.w; drawFarm(); } };
+$("fSim").onclick = async () => {
+  if (fBusy) return; fBusy = true; $("fMsg").textContent = T("farm.working");
+  try { const r = await fetch("/planner/simulate", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({seed:Math.floor(Math.random()*9000)+1, config:FC})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.detail || r.status);
+    FSIM = d; fScn = "B"; fView = "status"; $("fMsg").textContent = ""; drawFarm(); loadQueue(); showSimInfo();
+  } catch(e) { $("fMsg").textContent = T("farm.err",{x:e.message}); }
+  fBusy = false; };
+function showSimInfo(){
+  if (!FSIM) { $("fSimInfo").innerHTML = ""; return; }
+  const v = Object.values(FSIM.nodes), bad = v.filter(x => x.status==="warn" || x.status==="bad").length;
+  $("fSimInfo").innerHTML = `<span class="simtag">SIMULATED</span> <span class="small">${esc(T("farm.sim.done",{n:v.length, z:FSIM.zones.length, bad}))}</span>` +
+    FSIM.zones.map(z => `<p class="small" style="margin:6px 0 0"><b>${esc(T("farm.sim.zone",{id:z.id, n:z.nodes.length}))}</b></p>`).join(""); }
+
+function drawFarm(){
+  if (!FP) return;
+  const sc = FP[fScn], p = sc.plan, g = p.geometry;
+  [...$("fScn").children].forEach(b => b.classList.toggle("on", b.dataset.s===fScn)); [...$("fView").children].forEach(b => b.classList.toggle("on", b.dataset.w===fView));
+  // KPIs
+  const k = (t,v) => `<div><div class="k">${esc(T(t))}</div><div class="v num">${v}</div></div>`;
+  $("fKpis").innerHTML = k("farm.kpi.nodes", p.nodes.length) + k("farm.kpi.gateways", p.gateways.length) + k("farm.kpi.coverage", nf(p.coverage_pct,1)+"%") + k("farm.kpi.dead", p.dead_zones.length) +
+    k("farm.kpi.redundancy", nf(p.redundancy_pct,0)+"%") + k("farm.kpi.uncovered", p.uncovered_blocks.length);
+  $("fFarm").textContent = T("farm.kpi.farm",{acres:nf(g.acres,1), l:nf(g.length_m,0), w:nf(g.width_m,0), blocks:p.usable_blocks, bw:nf(g.bw,0), bh:nf(g.bh,0)}) + " · " + T("farm.maxdist.used",{x:nf(p.max_dist_used_m,0)});
+  drawMap(p); drawScenarios(); showSimInfo();
+}
+function drawMap(p){
+  const g = p.geometry, font = {family:getComputedStyle(document.body).fontFamily, size:11, color:"#44505C"};
+  const poly = (r,c) => { const x0=c*g.bw, y0=r*g.bh; return [[x0,x0+g.bw,x0+g.bw,x0,x0],[y0,y0,y0+g.bh,y0+g.bh,y0]]; };
+  const polys = bl => { const xs=[], ys=[]; bl.forEach(([r,c]) => { const [px,py]=poly(r,c); xs.push(...px,null); ys.push(...py,null); }); return {xs,ys}; };
+  const STC = {ok:"#7CC79B", warn:"#F2C25B", bad:"#E58B7E", offline:"#BCC4CE"}, useSim = FSIM && fScn==="B" && fView==="status";
+  const T0 = [];
+  p.nodes.forEach((n,i) => { const st = FSIM && fScn==="B" ? (FSIM.nodes[n.id]||{}).status : null;
+    const col = useSim ? STC[st||"ok"] : `hsl(${(i*137.5)%360},55%,74%)`, q = polys(n.blocks);
+    T0.push({x:q.xs, y:q.ys, mode:"lines", fill:"toself", fillcolor:col, line:{color:"#fff", width:1}, hoverinfo:"skip", showlegend:false}); });
+  if (p.obstacles.length){ const q = polys(p.obstacles); T0.push({x:q.xs, y:q.ys, mode:"lines", fill:"toself", fillcolor:"#E7EAEE", fillpattern:{shape:"x", fgcolor:"#6E7985", size:6}, line:{color:"#9AA3AE", width:1}, hoverinfo:"skip", showlegend:false}); }
+  const dead = [...p.dead_blocks, ...p.unassigned_blocks]; if (dead.length){ const q = polys(dead); T0.push({x:q.xs, y:q.ys, mode:"lines", fill:"toself", fillcolor:"rgba(255,255,255,.6)", fillpattern:{shape:"/", fgcolor:"#C4321C", size:7}, line:{color:"#C4321C", width:1}, hoverinfo:"skip", showlegend:false}); }
+  if (FSIM && fScn==="B") FSIM.zones.forEach(z => { const bl = []; p.nodes.filter(n => z.nodes.includes(n.id)).forEach(n => bl.push(...n.blocks)); const q = polys(bl);
+    T0.push({x:q.xs, y:q.ys, mode:"lines", line:{color:"#14202B", width:2.6}, hoverinfo:"skip", showlegend:false});
+    const cx = bl.reduce((a,b)=>a+(b[1]+0.5)*g.bw,0)/bl.length, cy = bl.reduce((a,b)=>a+(b[0]+0.5)*g.bh,0)/bl.length;
+    T0.push({x:[cx], y:[cy], mode:"text", text:[z.id], textfont:{...font, size:15, color:"#14202B"}, hoverinfo:"skip", showlegend:false}); });
+  const gw = Object.fromEntries(p.gateways.map(q => [q.id,q])), nd = Object.fromEntries(p.nodes.map(q => [q.id,q]));
+  [["#1F7A4D", l => l.ratio<=0.7 && !l.beyond, "solid"], ["#E8A100", l => l.ratio>0.7 && !l.beyond, "solid"], ["#C4321C", l => l.beyond, "dash"]].forEach(([col, f, dash]) => {
+    const xs=[], ys=[]; p.links.filter(f).forEach(l => { const a = nd[l.node], b = gw[l.gateway]; xs.push(a.x,b.x,null); ys.push(a.y,b.y,null); });
+    if (xs.length) T0.push({x:xs, y:ys, mode:"lines", line:{color:col, width:1.4, dash}, hoverinfo:"skip", showlegend:false}); });
+  T0.push({x:p.nodes.map(n=>n.x), y:p.nodes.map(n=>n.y), mode:p.nodes.length<=60?"markers+text":"markers", text:p.nodes.map(n=>n.id.slice(1)), textposition:"top center", textfont:{...font, size:9},
+    marker:{size:9, color:p.nodes.map(n => useSim ? ({ok:"#1F7A4D",warn:"#A66A00",bad:"#C4321C",offline:"#6E7985"})[((FSIM.nodes[n.id]||{}).status)||"ok"] : "#14202B"), line:{color:"#fff", width:1.5}}, hoverinfo:"skip", showlegend:false});
+  T0.push({x:p.gateways.map(q=>q.x), y:p.gateways.map(q=>q.y), mode:"markers+text", text:p.gateways.map(q=>q.id), textposition:"bottom center", textfont:{...font, size:12, color:"#14202B"},
+    marker:{symbol:"diamond", size:15, color:"#1E4E9A", line:{color:"#fff", width:2}}, hoverinfo:"skip", showlegend:false});
+  const cx=[], cy=[], cd=[], hv=[]; const owner = {}; p.nodes.forEach(n => n.blocks.forEach(([r,c]) => owner[r+","+c] = n.id));
+  for (let r=0;r<g.rows;r++) for (let c=0;c<g.cols;c++){ cx.push((c+0.5)*g.bw); cy.push((r+0.5)*g.bh); cd.push([r,c]); hv.push(`${r},${c} → ${owner[r+","+c]||"-"}`); }
+  T0.push({x:cx, y:cy, customdata:cd, text:hv, mode:"markers", marker:{size:Math.max(8, Math.min(26, 560/Math.max(g.rows,g.cols))), opacity:0}, hovertemplate:"%{text}<extra></extra>", showlegend:false});
+  Plotly.react("fMap", T0, {margin:{l:44,r:10,t:6,b:36}, paper_bgcolor:"#fff", plot_bgcolor:"#F7F8FA", font, showlegend:false,
+    xaxis:{range:[0,g.length_m], title:{text:"m", font}, showgrid:false, zeroline:false, constrain:"domain"}, yaxis:{range:[g.width_m,0], title:{text:"m", font}, showgrid:false, zeroline:false, scaleanchor:"x", scaleratio:1}, hoverlabel:{font}},
+    {displayModeBar:false, responsive:true});
+  const el = $("fMap"); el.removeAllListeners && el.removeAllListeners("plotly_click");
+  el.on("plotly_click", ev => { const q = ev.points.find(pt => pt.customdata); if (q) blockClick(q.customdata[0], q.customdata[1], p); });
+}
+function blockClick(r, c, p){
+  if (fEdit){ const i = FC.obstacles.findIndex(o => o[0]===r && o[1]===c); if (i>=0) FC.obstacles.splice(i,1); else FC.obstacles.push([r,c]); runPlan(); return; }
+  if (p.obstacles.some(o => o[0]===r && o[1]===c)) { $("fBlock").textContent = T("farm.block.obstacle",{r,c}); return; }
+  const n = p.nodes.find(n => n.blocks.some(b => b[0]===r && b[1]===c));
+  if (!n) { $("fBlock").textContent = T("farm.block.unmon",{r,c}); return; }
+  const g = p.geometry, d = Math.hypot(n.x-(c+0.5)*g.bw, n.y-(r+0.5)*g.bh), l = p.links.find(l => l.node===n.id && l.primary);
+  let txt = T("farm.block.info",{r, c, node:n.id, d:nf(d,0), link: l && !l.beyond ? T("farm.link.ok",{d:nf(l.distance_m,0), g:l.gateway, m:nf(l.margin_pct,0)}) : T("farm.link.dead")});
+  const st = FSIM && fScn==="B" ? FSIM.nodes[n.id] : null;
+  if (st) txt += " " + T("farm.node.status",{x:T("farm.st."+st.status) + (st.label ? ", " + T("f."+st.label) : "")}) + " (SIMULATED)";
+  $("fBlock").textContent = txt; }
+
+function drawScenarios(){
+  const S = FP, font = {family:getComputedStyle(document.body).fontFamily, size:11, color:"#44505C"}, col = {A:"#8A949E", B:"#1E4E9A", C:"#E8A100"};
+  $("fScns").innerHTML = ["A","B","C"].map(k => { const c = S[k].cost, pl = S[k].plan;
+    return `<div class="scn ${k===fScn?"sel":""}"><h3>${esc(T("farm.sc."+k))}</h3><div class="small">${esc(T("farm.cost.nodes",{n:c.nodes, g:c.gateways}))}${k==="C" ? " · " + esc(T("farm.sc.budget",{b:nf(S.budget_inr,0)})) + (S.budget_assumed ? " " + esc(T("farm.sc.assumed")) : "") : ""}</div>
+      <dl><dt>${esc(T("farm.cost.capex"))}</dt><dd>₹${nf(c.capex,0)}</dd><dt>${esc(T("farm.cost.peracre"))}</dt><dd>₹${nf(c.per_acre,0)}</dd><dt>${esc(T("farm.cost.perblock"))}</dt><dd>${c.per_block==null?"-":"₹"+nf(c.per_block,0)}</dd>
+      <dt>${esc(T("farm.cost.five"))}</dt><dd>₹${nf(c.five_year,0)}</dd><dt>${esc(T("farm.cost.cov"))}</dt><dd>${nf(pl.coverage_pct,1)}%</dd><dt>${esc(T("farm.cost.red"))}</dt><dd>${nf(pl.redundancy_pct,0)}%</dd></dl></div>`; }).join("");
+  $("fTrade").textContent = T(S.summary.key, S.summary.p);
+  const M = [["farm.cost.capex", k=>S[k].cost.capex], ["farm.cost.peracre", k=>S[k].cost.per_acre], ["farm.cost.perblock", k=>S[k].cost.per_block||0], ["farm.cost.cov", k=>S[k].plan.coverage_pct], ["farm.cost.red", k=>S[k].plan.redundancy_pct]];
+  const tr = [], ann = [], lay = {margin:{l:44,r:10,t:30,b:26}, paper_bgcolor:"#fff", plot_bgcolor:"#fff", font, showlegend:false, grid:{rows:1, columns:5, pattern:"independent", xgap:0.06}, annotations:ann};
+  M.forEach(([lab,f],i) => { const n = i+1; tr.push({type:"bar", x:["A","B","C"], y:["A","B","C"].map(f), marker:{color:["A","B","C"].map(k=>col[k])}, xaxis:"x"+(n>1?n:""), yaxis:"y"+(n>1?n:""),
+      text:["A","B","C"].map(k => nf(f(k), i>=3?0:0)), textposition:"outside", hovertemplate:"%{x}: %{y:,.0f}<extra></extra>", cliponaxis:false});
+    lay["xaxis"+(n>1?n:"")] = {tickfont:font}; lay["yaxis"+(n>1?n:"")] = {showgrid:false, showticklabels:false, rangemode:"tozero"};
+    ann.push({text:T(lab), xref:"x"+(n>1?n:"")+" domain", yref:"paper", x:0.5, y:1.16, showarrow:false, font:{...font, size:12, color:"#14202B"}}); });
+  Plotly.react("fCmp", tr, lay, {displayModeBar:false, responsive:true});
+}
+
+/* ---- maintenance queue: extends the existing service queue and alerts (same items, one priority score) ---- */
+async function loadQueue(){ try { Q = await fetch("/maint/queue").then(r=>r.json()); } catch(e) { return; } renderQueue(); if (qSel) showCard(qSel); }
+const kindName = i => ["soiling","partial_shade","series_resistance","bypass_short"].includes(i.kind) ? T("f."+i.kind) : T("maint.kind."+i.kind);
+const srcTag = s => s==="REAL" ? `<span class="realtag">${esc(T("tag.real"))}</span>` : `<span class="simtag">${esc(T("tag.sim"))}</span>`;
+function qRow(i){ return `<tr class="click ${qSel===i.key?"sel":""}" data-k="${esc(i.key)}"><td><b class="num">${nf(i.score,0)}</b> <span class="cat ${i.category}">${esc(T("cat."+i.category))}</span></td><td><b>${esc(i.node)}</b></td><td>${esc(kindName(i))}</td><td>${srcTag(i.source)}</td>
+  <td><select data-k="${esc(i.key)}">${["pending","inspection","resolved","false_alarm"].map(s => `<option value="${s}" ${i.status===s?"selected":""}>${esc(T("status."+s))}</option>`).join("")}</select></td></tr>`; }
+function renderQueue(){
+  if (!Q) return; const open = Q.items.filter(i => !["resolved","false_alarm"].includes(i.status)), closed = Q.items.filter(i => ["resolved","false_alarm"].includes(i.status));
+  $("qBody").innerHTML = open.length ? open.map(qRow).join("") : `<tr><td colspan="5" class="small">${esc(T("maint.empty"))}</td></tr>`;
+  $("qClosedWrap").hidden = !closed.length; $("qClosedT").textContent = T("maint.closed",{n:closed.length}); $("qClosed").innerHTML = closed.map(qRow).join("");
+}
+async function showCard(key){
+  qSel = key; const i = (Q.items||[]).find(x => x.key===key); if (!i) return; renderQueue(); const c = i.card, f = i.factors;
+  const h = await fetch("/maint/history?key="+encodeURIComponent(key)).then(r=>r.json()).catch(()=>[]);
+  $("aCard").innerHTML = `<div class="row"><b>${esc(i.node)}</b> <span class="cat ${i.category}">${esc(T("cat."+i.category))} · ${nf(i.score,0)}</span> ${srcTag(i.source)}</div>
+    <p style="margin:6px 0 0"><button class="btn" data-fixgo="${i.fault_id}">${esc(T("tab.fix"))} →</button></p>
+    <h3>${esc(T("maint.h.what"))}</h3><p>${esc(T(c.what.key,c.what.p))}</p>
+    <h3>${esc(T(c.why_head))}</h3><p>${esc(T(c.why.key))}</p>
+    <h3>${esc(T("maint.h.todo"))}</h3><p>${esc(T(c.todo.key))}</p>
+    <h3>${esc(T("maint.h.wa"))}</h3><p>${esc(T(c.why_action.key))}</p>
+    <h3>${esc(T("maint.h.ev"))}</h3><ul>${c.evidence.map(e => `<li>${esc(T(e.key,e.p))}</li>`).join("")}</ul>
+    <h3>${esc(T("maint.h.follow"))}</h3><p>${esc(T(c.follow.key))}</p>
+    <h3>${esc(T("maint.h.factors"))}</h3><p class="small">${esc(T("maint.factors",f))}</p>
+    <h3>${esc(T("maint.h.history"))}</h3><ul class="small">${h.map(x => `<li>${clock(x.ts)} · ${esc(T("status."+x.status))}${x.note ? " · " + esc(x.note) : ""}</li>`).join("")}</ul>`;
+}
+document.addEventListener("click", async e => { const g = e.target.dataset && e.target.dataset.fixgo; if (g) { xSel = g; showTab("fix"); await loadFix(); renderCard(); return; } });
+document.addEventListener("click", e => { const tr = e.target.closest("#v-farm tr[data-k]"); if (tr && e.target.tagName!=="SELECT") showCard(tr.dataset.k); });
+document.addEventListener("change", async e => { const sel = e.target.closest("#v-farm select[data-k]"); if (!sel) return;
+  await fetch("/maint/status", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({key:sel.dataset.k, status:sel.value, note:"console"})}); qSel = sel.dataset.k; await loadQueue(); });
+
+/* ---------- fault resolution: detect -> understand -> contact -> report -> track -> verify ---------- */
+let XF = [], XC = [], XR = [], XH = [], XN = [], xSel = null, xDraft = null, nDraft = null, xTimer = null, xEdit = null, xVerify = null;
+const RECIPIENTS = ["technician","cleaning","manufacturer","site_manager","authority"], CATS = RECIPIENTS;
+const lvlTag = l => `<span class="lvl ${l.split(" ")[0]}">${esc(T("lvl."+l))}</span>`;
+const stgTag = st => st ? `<span class="stg ${st.stage}">${esc(T("stage."+st.stage))}${st.verified===1?" ✓":""}</span>` : `<span class="small">-</span>`;
+const fKind = f => ["soiling","partial_shade","series_resistance","bypass_short"].includes(f.kind) ? T("f."+f.kind) : T("maint.kind."+f.kind);
+async function loadFix(){
+  try { [XF, XC, XR, XH, XN] = await Promise.all([fetch("/faults").then(r=>r.json()), fetch("/contacts").then(r=>r.json()), fetch("/reports").then(r=>r.json()), fetch("/resolution/history").then(r=>r.json()), fetch("/notifications/history").then(r=>r.json())]); } catch(e) { return; }
+  renderFix(); clearInterval(xTimer); xTimer = setInterval(() => { if (tab==="fix") refreshFix(); }, 2000); }
+async function refreshFix(){
+  try { XF = await fetch("/faults").then(r=>r.json()); XH = await fetch("/resolution/history").then(r=>r.json()); XR = await fetch("/reports").then(r=>r.json()); XN=await fetch("/notifications/history").then(r=>r.json()); XC=await fetch("/contacts").then(r=>r.json()); } catch(e) { return; }
+  renderFaults(); renderSideLists(); renderNotificationHistory(); if (xSel) { const f = XF.find(x => x.fault_id===xSel); if (f && f.ticket && f.ticket.stage==="awaiting_verification") await pollVerify(f); } }
+function renderFix(){ renderFaults(); renderContacts(); renderSideLists(); renderNotificationHistory(); if (xSel) renderCard(); }
+function renderFaults(){
+  $("xBody").innerHTML = XF.length ? XF.map(f => `<tr class="click ${xSel===f.fault_id?"sel":""}" data-fid="${f.fault_id}"><td>${f.priority ? `<span class="cat ${f.priority}">${esc(T("cat."+f.priority))}</span> <b class="num">${nf(f.score,0)}</b>` : ""}</td>
+    <td class="num"><b>${f.fault_id}</b></td><td><b>${esc(f.node)}</b> ${f.source==="REAL"?`<span class="realtag">${esc(T("tag.real"))}</span>`:`<span class="simtag">${esc(T("tag.sim"))}</span>`}</td><td>${esc(fKind(f))}${f.cleared?" ✓":""}</td><td>${lvlTag(f.level)}</td><td>${stgTag(f.ticket)}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="small">${esc(T("maint.empty"))}</td></tr>`; }
+$("xBody").onclick = e => { const tr = e.target.closest("tr[data-fid]"); if (tr) { xSel = tr.dataset.fid; xDraft = null; renderFaults(); renderCard(); } };
+function ul(keys){ return `<ul>${keys.map(k => `<li>${esc(T(k))}</li>`).join("")}</ul>`; }
+async function renderCard(){
+  const f = XF.find(x => x.fault_id===xSel); if (!f) return; const e = f.entry, t = f.ticket, cat = T("rec."+e.service_category);
+  const evid = f.card.evidence.map(x => `<li>${esc(T(x.key,x.p))}</li>`).join("");
+  const sc = f.contacts[0];
+  let html = `<div class="row"><b>${esc(f.node)}</b> <span class="num small">${f.fault_id}</span> ${lvlTag(f.level)} ${f.source==="REAL"?`<span class="realtag">${esc(T("tag.real"))}</span>`:`<span class="simtag">${esc(T("tag.sim"))}</span>`}</div>
+    <h3>${esc(T(e.name))}</h3><p>${esc(T(e.description))}</p>${f.cleared?`<p class="small"><b>${esc(T("fix.cleared"))}</b></p>`:""}
+    <h3>${esc(T("fix.h.causes"))}</h3>${ul(e.causes)}<h3>${esc(T("fix.h.confirm"))}</h3>${ul(e.confirm)}${e.sensor_note?`<div class="safe"><b>${esc(T("fix.sensor"))}:</b> ${esc(T(e.sensor_note))}</div>`:""}
+    <h3>${esc(T("maint.h.ev"))}</h3><ul>${evid}</ul>
+    <h3>${esc(T("fix.h.steps"))}</h3><ol>${e.steps.map(k => `<li>${esc(T(k))}</li>`).join("")}</ol>
+    <h3>${esc(T("fix.h.cat"))}</h3><p>${esc(cat)}</p><h3>${esc(T("fix.h.follow"))}</h3><p>${esc(T(e.follow_up))}</p>
+    <div class="safe"><b>${esc(T("fix.h.safety"))}:</b> ${e.safety.map(k => esc(T(k))).join(" ")}</div>
+    <h3>${esc(T("fix.contact",{cat}))}</h3>`;
+  if (f.n_contacts) html += `<div class="row">${f.contacts.map(c => `<button class="btn dark" data-draft="${c.id}">${esc(T("fix.contact",{cat:c.name}))}</button>`).join("")}</div>`;
+  else html += `<p class="small">${esc(T("fix.nocontact"))}</p><button class="btn" id="xAddC">${esc(T("fix.add"))}</button>`;
+  const notifyContacts = XC.filter(c => c.active);
+  html += `<div class="commbox" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#FAFBFD">
+    <h3>${esc(T("notify.title"))}</h3><p class="small">${esc(T("notify.consent.required"))} No automatic messages are sent.</p>
+    <div class="row"><label>${esc(T("fix.contacts"))}<select id="nContact">${notifyContacts.map((c,i)=>`<option value="${c.id}" ${i===0?"selected":""}>${esc(c.name)} · ${esc(T("rec."+c.category))}</option>`).join("")}</select></label>
+      <label>${esc(T("notify.channel"))}<select id="nChannel"><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></label>
+      <label>${esc(T("notify.language"))}<select id="nLang"><option value="auto">Use contact preference</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+      <label>${esc(T("notify.type"))}<select id="nType"><option value="maintenance">${esc(T("notify.title"))}</option><option value="inspection">${esc(T("fix.verify"))}</option><option value="checklist">${esc(T("fix.h.steps"))}</option></select></label>
+      <label><input type="checkbox" id="nFollow"> ${esc(T("notify.followup"))}</label><button class="btn dark" id="nCreate" ${notifyContacts.length?"":"disabled"}>${esc(T("notify.create"))}</button></div>
+    ${notifyContacts.length?"":"<p class=small>Add an active service contact with a supported channel first.</p>"}
+    <div id="notifyPreview">${nDraft && nDraft.fault_id===f.fault_id?notificationDraftHtml(nDraft):""}</div>
+  </div>
+  <div id="xDraft">${xDraft ? draftHtml(xDraft) : ""}</div>
+    <h3>${esc(T("fix.report"))}</h3><div class="row"><label class="small">${esc(T("fix.report.for"))} <select id="xRec">${RECIPIENTS.map(r => `<option value="${r}" ${r===e.service_category?"selected":""}>${esc(T("rec."+r))}</option>`).join("")}</select></label><button class="btn dark" id="xOpen">${esc(T("fix.report.open"))}</button></div>`;
+  html += `<h3>${esc(T("fix.col.stage"))}</h3>`;
+  if (!t) html += `<button class="btn dark" id="xTicket">${esc(T("fix.ticket.make"))}</button>`;
+  else html += `<div class="row">${stgTag(t)}<span class="small">${t.code}${t.report_id ? " · "+esc(t.report_id) : ""}${t.verified===1 ? ` · <b>${esc(T("fix.verified"))}</b>` : t.verified===2 ? ` · <b>${esc(T("fix.verified.sim"))}</b>` : t.stage==="resolved" ? ` · ${esc(T("fix.resolved.unverified"))}` : ""}</span></div>
+    <div class="row" style="margin-top:6px"><select id="xStage">${["detected","report_generated","contacted","inspection","awaiting_verification","resolved","reopened"].map(s => `<option value="${s}" ${t.stage===s?"selected":""}>${esc(T("stage."+s))}</option>`).join("")}</select>
+      <select id="xContact"><option value="">${esc(T("fix.nocontact.sel"))}</option>${XC.map(c => `<option value="${c.id}" ${t.contact_id===c.id?"selected":""}>${esc(c.name)} (${esc(T("rec."+c.category))})</option>`).join("")}</select>
+      <input id="xNote" placeholder="${esc(T("fix.note"))}" style="border:1px solid var(--line);border-radius:6px;padding:5px 8px;flex:1;min-width:120px"><button class="btn" id="xSet">${esc(T("fix.stage.set"))}</button></div>
+    <h3>${esc(T("fix.verify"))}</h3><div class="row"><button class="btn dark" id="xVer">${esc(f.key==="real:SN-001:live" ? T("fix.verify.live") : T("fix.verify.sim"))}</button><span class="small" id="xVerMsg"></span></div>`;
+  $("xCard").innerHTML = html;
+  const nContact=$("nContact"), nChannel=$("nChannel");
+  if(nContact&&nChannel){const filterChannels=()=>{const contact=XC.find(c=>c.id===+nContact.value);for(const opt of nChannel.options)opt.disabled=!!contact&&!(contact.channels||[]).includes(opt.value);if(nChannel.selectedOptions[0]&&nChannel.selectedOptions[0].disabled){const next=[...nChannel.options].find(o=>!o.disabled);if(next)nChannel.value=next.value;}};nContact.onchange=filterChannels;filterChannels();}
+  if (t && t.stage==="awaiting_verification") pollVerify(f);
+}
+function notificationDraftHtml(d){
+  const state=d.status||"Draft", consent=d.consent_status||"not_given", ok=!!d.can_send;
+  const editable=["Draft","Copied","Failed"].includes(state);
+  const statusLabel=state==="Sent"?T("notify.sent"):state==="Delivered"?T("notify.delivered"):state==="Failed"?T("notify.failed"):state==="Copied"?T("notify.copied"):T("notify.draft");
+  return `<div class="comm-preview" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fff">
+    <div class="row"><b>${esc(d.recipient)}</b><span class="pill">${esc(d.channel)}</span><span class="small">${esc(d.phone||d.email||"no destination")}</span></div>
+    <p class="small">${esc(statusLabel)} · ${esc(d.source)} · ${clock(d.ts)} · ${esc(T("contact.consent"))}: ${esc(T("contact.consent."+consent))}${d.consent_recorded?" · consent note recorded":""}</p>
+    ${consent!=="granted"?`<p class="small">${esc(T("notify.consent.required"))}</p>`:!d.consent_recorded?`<p class="small">${esc(T("notify.consent.record"))}</p>`:""}
+    ${d.demo_mode?`<p class="small" role="status">${esc(T("notify.demo"))}</p>`:""}
+    ${d.error?`<p class="small" role="alert">${esc(d.error)}</p>`:""}
+    <label class="small">${esc(T("notify.preview"))}<textarea id="notifyMessage" maxlength="12000" ${editable?"":"disabled"} style="display:block;width:100%;min-height:150px;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:6px;font:inherit;white-space:pre-wrap">${esc(d.message)}</textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn" id="nCopy" ${editable?"":"hidden"}>${esc(T("notify.copy"))}</button>
+    <button class="btn dark" id="nApprove" ${ok&&editable?"":"disabled"}>${esc(T("notify.approve"))}</button>
+    <button class="btn" id="nCancel">${esc(T("notify.cancel"))}</button><span class="small" id="nResult"></span></div>
+    ${!d.provider_configured?`<p class="small">${esc(T("notify.demo"))}</p>`:""}</div>`;
+}
+function renderNotificationHistory(){
+  const el=$("notifyHistory"); if(!el)return;
+  el.innerHTML=XN.length?XN.slice(0,30).map(n=>`<div style="border-top:1px solid var(--line2);padding:6px 0"><b>${esc(n.recipient||"Contact")}</b> · ${esc(n.channel)} · ${esc(n.status)}<div class="small">${clock(n.ts)} · ${esc(n.fault_id||"")} · ${esc(n.source)}${n.phone?" · "+esc(n.phone):n.email?" · "+esc(n.email):""}</div><details><summary class="small">View message</summary><pre style="white-space:pre-wrap">${esc(n.message)}</pre></details></div>`).join(""):`<p class="small">${esc(T("notify.history.empty"))}</p>`;
+}
+async function notificationAction(url,body,method="POST"){
+  const r=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({detail:"Request failed"})); if(!r.ok)throw new Error(d.detail||"Request failed");return d;
+}
+function draftHtml(d){ return `<div class="draft"><div class="small"><b>${esc(T("fix.draft.to"))}:</b> ${esc(d.to_name)} ${esc(d.to_email)} ${esc(d.to_phone)}</div><div class="small"><b>${esc(T("fix.draft.subject"))}:</b> ${esc(d.subject)}</div>
+  <pre>${esc(d.body)}</pre><div class="row">${d.mailto ? `<a class="btn" href="${d.mailto}">${esc(T("fix.draft.mail"))}</a>` : `<span class="small">${esc(T("fix.noemail"))}</span>`}${d.tel ? `<a class="btn" href="${d.tel}">${esc(T("fix.draft.call"))} ${esc(d.to_phone)}</a>` : ""}<button class="btn" id="xCopy">${esc(T("fix.draft.copy"))}</button></div><p class="small" style="margin:6px 0 0">${esc(T("fix.draft.note"))}</p></div>`; }
+async function pollVerify(f){
+  const t = f.ticket; if (!t) return; let v; try { v = await fetch(`/tickets/${t.id}/verify`).then(r=>r.json()); } catch(e) { return; }
+  const el = $("xVerMsg"); if (!el) return;
+  if (v.status==="waiting") el.textContent = T("fix.verify.waiting",{g:v.green_s, h:Math.round(v.held_s)});
+  else if (v.status==="verified" || v.status==="verified_sim") { el.textContent = v.mode==="sim" ? T("fix.verify.sim.ok",{x:nf(v.after_loss_pct,1)}) : T("fix.verify.ok",{after:nf(v.after_ma,2), before:nf(v.before_ma,2), g:v.green_s}); }
+  else if (v.status==="not_verified") el.textContent = T("fix.verify.no"); }
+$("xCard").onclick = async e => {
+  const f = XF.find(x => x.fault_id===xSel); if (!f) return; const t = f.ticket, id = e.target.id;
+  if (id==="nCreate") {
+    try { nDraft=await notificationAction("/notifications/drafts/"+f.fault_id,{contact_id:+$("nContact").value,channel:$("nChannel").value,message_type:$("nType").value,language:$("nLang").value,follow_up:$("nFollow").checked}); renderCard(); }
+    catch(err){toast(err.message);}
+  }
+  else if (id==="nCopy") {
+    try { const edited=$("notifyMessage").value; await notificationAction("/notifications/"+nDraft.id,{message:edited},"PUT");
+      await navigator.clipboard.writeText(edited); nDraft=await notificationAction("/notifications/"+nDraft.id+"/copy");
+      XN=await fetch("/notifications/history").then(r=>r.json()); renderNotificationHistory(); renderCard(); toast(T("notify.copied"));
+    } catch(err){toast(err.message||"Copy failed");}
+  }
+  else if (id==="nApprove") {
+    if (!nDraft || !window.confirm("Approve this message for external delivery?")) return;
+    try { await notificationAction("/notifications/"+nDraft.id,{message:$("notifyMessage").value},"PUT");
+      nDraft=await notificationAction("/notifications/"+nDraft.id+"/approve");
+      XN=await fetch("/notifications/history").then(r=>r.json()); renderNotificationHistory(); renderCard();
+      if(nDraft.demo_mode)toast(T("notify.demo"));
+    } catch(err){toast(err.message);}
+  }
+  else if (id==="nCancel") { nDraft=null; renderCard(); }
+  else if (e.target.dataset.draft) { xDraft = await fetch(`/faults/${f.fault_id}/draft?contact_id=${e.target.dataset.draft}&lang=${LANG}`).then(r=>r.json()); $("xDraft").innerHTML = draftHtml(xDraft); }
+  else if (id==="xCopy") { try { await navigator.clipboard.writeText(xDraft.subject + "\n\n" + xDraft.body); toast(T("fix.draft.copied")); } catch(err) {} }
+  else if (id==="xAddC") { xEdit = {category:f.service_category}; drawCForm(); $("cForm").scrollIntoView({behavior:"smooth"}); }
+  else if (id==="xOpen") { window.open(`/report/${f.fault_id}?recipient=${$("xRec").value}&lang=${LANG}`, "_blank"); setTimeout(refreshFix, 1500); }
+  else if (id==="xTicket") { await fetch(`/faults/${f.fault_id}/ticket`, {method:"POST"}); await refreshFix(); renderCard(); }
+  else if (id==="xSet") { await post(`/tickets/${t.id}/stage`, {stage:$("xStage").value, note:$("xNote").value, contact_id:$("xContact").value ? +$("xContact").value : null}); await refreshFix(); renderCard(); }
+  else if (id==="xVer") { const r = await fetch(`/tickets/${t.id}/verify`, {method:"POST"}); if (!r.ok) { toast(T("fix.verify.no")); return; } await refreshFix(); renderCard(); }
+};
+function renderSideLists(){
+  $("xReports").innerHTML = XR.length ? XR.slice(0,10).map(r => `<div class="small" style="padding:3px 0;border-top:1px solid var(--line2)"><b>${esc(r.id)}</b> · ${clock(r.ts)} · ${esc(r.fault_id)} · <a href="/report/${r.fault_id}?recipient=${r.recipient}&lang=${r.lang}" target="_blank">${esc(T("rec."+r.recipient))}</a></div>`).join("") : `<p class="small">${esc(T("fix.reports.empty"))}</p>`;
+  $("xHist").innerHTML = XH.length ? XH.slice(0,40).map(h => `<div class="small" style="padding:3px 0;border-top:1px solid var(--line2)">${clock(h.ts)} · <b>${esc(h.ticket)}</b> ${esc(h.site)} · ${esc(T("stage."+h.stage))}${h.verified==="measurement" ? ` ✓ ${esc(T("fix.verified"))}` : h.verified==="simulation" ? ` ✓ ${esc(T("fix.verified.sim"))}` : ""}${h.note ? " · "+esc(h.note) : ""}</div>`).join("") : `<p class="small">${esc(T("fix.history.empty"))}</p>`; }
+/* service directory: starts EMPTY, nothing invented */
+function renderContacts(){
+  $("cList").innerHTML = XC.length ? `<table class="qtbl"><tbody>${XC.map(c => `<tr><td><b>${esc(c.name)}</b>${c.is_demo?` <span class="pill">DEMO DATA</span>`:""}<div class="small">${esc(c.organization||"")} · ${esc(T("rec."+c.category))}${c.area ? " · "+esc(c.area) : ""} · ${esc(c.active?T("contact.active.yes"):T("contact.inactive"))} · ${esc(T("contact.consent."+c.consent_status))}${c.consent_verified?" · operator verified":""}</div><div class="small">${esc(T("contact.channels"))}: ${esc((c.channels||[]).join(", ")||"—")} · ${esc(T("contact.last_notification"))}: ${c.last_notification_ts?clock(c.last_notification_ts):"—"}</div></td><td class="small">${esc(c.phone)}<br>${esc(c.email)}</td><td><button class="btn" data-ce="${c.id}">${esc(T("c.edit"))}</button> <button class="btn" data-cd="${c.id}">${esc(T("c.delete"))}</button></td></tr>`).join("")}</tbody></table>` : `<p class="small">${esc(T("fix.contacts.empty"))}</p>`;
+  drawCForm(); }
+function drawCForm(){
+  const c = xEdit || {}, f = (k, ty="text") => `<label>${esc(T("c."+k))}<input data-cf="${k}" type="${ty}" value="${esc(c[k]||"")}" ${ty==="tel"?"pattern=\"[+0-9 ()-]{7,20}\"":""}></label>`;
+  $("cForm").innerHTML = f("name") + f("organization") + `<label>${esc(T("c.category"))}<select data-cf="category">${CATS.map(k => `<option value="${k}" ${c.category===k?"selected":""}>${esc(T("rec."+k))}</option>`).join("")}</select></label>` + f("phone","tel") + f("email","email") + f("area") + f("website") + f("hours") + f("notes") +
+    `<label>${esc(T("c.preferred"))}<select data-cf="preferred">${["either","phone","email"].map(k => `<option value="${k}" ${(c.preferred||"either")===k?"selected":""}>${esc(T("c.pref."+k))}</option>`).join("")}</select></label>
+    <label>${esc(T("contact.active"))}<select data-cf="active"><option value="true" ${c.active!==false?"selected":""}>${esc(T("contact.active.yes"))}</option><option value="false" ${c.active===false?"selected":""}>${esc(T("contact.inactive"))}</option></select></label>
+    <label>${esc(T("contact.consent"))}<select data-cf="consent_status">${["not_given","granted","revoked"].map(k=>`<option value="${k}" ${(c.consent_status||"not_given")===k?"selected":""}>${esc(T("contact.consent."+k))}</option>`).join("")}</select></label>
+    <label>${esc(T("contact.consent.note"))}<input data-cf="consent_note" value="${esc(c.consent_note||"")}" placeholder="Record how and when consent was obtained"></label>
+    <label>Consent verified by operator<select data-cf="consent_verified"><option value="false" ${!c.consent_verified?"selected":""}>Not verified</option><option value="true" ${c.consent_verified?"selected":""}>Verified</option></select></label>
+    <label>Fictional demo record<select data-cf="is_demo"><option value="false" ${!c.is_demo?"selected":""}>No — registered contact</option><option value="true" ${c.is_demo?"selected":""}>Yes — never send</option></select></label>
+    <fieldset><legend>${esc(T("contact.channels"))}</legend>${["whatsapp","email"].map(k=>`<label><input type="checkbox" data-channel="${k}" ${(c.channels||[]).includes(k)?"checked":""}> ${esc(k)}</label>`).join(" ")}</fieldset>
+    <label>${esc(T("contact.lang"))}<select data-cf="language_pref"><option value="en" ${(c.language_pref||"en")==="en"?"selected":""}>English</option><option value="hi" ${c.language_pref==="hi"?"selected":""}>हिन्दी</option></select></label>
+    <label>${esc(T("contact.role"))}<input data-cf="role" value="${esc(c.role||"")}"></label><label>${esc(T("contact.capabilities"))}<input data-cf="capabilities" value="${esc(c.capabilities||"")}"></label>`; }
+$("cNew").onclick = () => { xEdit = null; drawCForm(); };
+$("cSave").onclick = async () => {
+  const d = {}; $("cForm").querySelectorAll("[data-cf]").forEach(el => d[el.dataset.cf] = el.value);
+  d.active=d.active==="true"; d.consent_verified=d.consent_verified==="true"; d.is_demo=d.is_demo==="true"; d.channels=[...$("cForm").querySelectorAll("[data-channel]:checked")].map(el=>el.dataset.channel);
+  const r = await fetch(xEdit && xEdit.id ? "/contacts/"+xEdit.id : "/contacts", {method:xEdit && xEdit.id ? "PUT" : "POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(d)});
+  if (!r.ok) { const err=await r.json().catch(()=>({})); $("cMsg").textContent = err.detail || (T("c.name") + "?"); return; } $("cMsg").textContent = T("c.saved"); xEdit = null; XC = await fetch("/contacts").then(r=>r.json()); await refreshFix(); renderContacts(); if (xSel) renderCard(); };
+$("cList").onclick = async e => { const ed = e.target.dataset.ce, de = e.target.dataset.cd;
+  if (ed) { xEdit = XC.find(c => c.id===+ed); drawCForm(); }
+  if (de && window.confirm("Delete this service contact? Notification history will remain with recipient details masked.")) { await fetch("/contacts/"+de, {method:"DELETE"}); XC = await fetch("/contacts").then(r=>r.json()); await refreshFix(); renderContacts(); if (xSel) renderCard(); } };
+
+/* ---------- start ---------- */
+(async function(){
+  try { const d = await fetch("/i18n").then(r=>r.json()); STR = d.strings; LANGS = d.langs; } catch(e) { setNode("off"); return; }
+  if (!STR[LANG]) LANG = "en";
+  $("lang").innerHTML = Object.entries(LANGS).map(([k,v]) => `<button data-l="${k}">${v}</button>`).join("");
+  $("lang").onclick = e => { if (e.target.dataset.l) { setLang(e.target.dataset.l, true); const n = setNode.last; if (n) setNode(...n); } };
+  setLang(LANG, true); setMode("bench"); loadFleet(true);
+  const launch=new URLSearchParams(location.search);
+  if(launch.get("tab")==="fix"){
+    showTab("fix"); await loadFix();
+    const selected=XF.find(f=>f.fault_id===launch.get("fault"))||XF.find(f=>f.node===launch.get("asset"));
+    if(selected){xSel=selected.fault_id;renderFaults();renderCard();}
+  }
+  setInterval(() => { if (!document.body.classList.contains("drawer")) loadFleet(true); }, 30000);
+})();
+</script>
+</body>
+</html>
